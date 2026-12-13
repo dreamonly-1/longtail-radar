@@ -19,6 +19,13 @@ Read-only by design: no wallet connection, no signing, no spending.
 
 ![Small token check — BAHAYA, reserve kill flag](screenshots/03-ui-qtc-bahaya.png)
 
+## Narrative radar
+
+The demo also lists Solana's biggest 24h movers (CoinGecko/GeckoTerminal
+trending pools, reserve >= $10k). Clicking a pumping coin shows related
+coins by name — the oldest pool marked as the OG — so narrative spillover
+candidates (e.g. BONK -> CATBONK) can be due-diligenced in one click.
+
 ## Live demo
 
 https://dreamonly-1.github.io/longtail-radar/ — static build, the same agent modules
