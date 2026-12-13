@@ -21,10 +21,10 @@ Read-only by design: no wallet connection, no signing, no spending.
 
 ## Live demo
 
-https://chilly-waffle-92gf.here.now/ — static build, the same agent modules
+https://dreamonly-1.github.io/longtail-radar/ — static build, the same agent modules
 run client-side in the browser (CoinGecko/GeckoTerminal + Solana RPC, CORS).
 Deep link a token: `?address=<mint>`. Demo video (1:10, narrated):
-https://chilly-waffle-92gf.here.now/longtail-radar-demo-short.mp4
+https://dreamonly-1.github.io/longtail-radar/longtail-radar-demo-short.mp4
 
 ## Run the demo locally
 
