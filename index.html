@@ -12,7 +12,7 @@ pre{white-space:pre-wrap;background:#14141b;border:1px solid #2a2a35;border-radi
 footer{color:#888;font-size:13px;margin-top:24px}
 </style></head><body>
 <h1>LongTail Radar</h1>
-<p class="sub">Solana Token Due-Diligence Agent — tempel alamat mint token Solana, agent narik data CoinGecko + Solana RPC (read-only, tanpa connect wallet) lalu nulis memo verdict <b>AMAN / WASPADA / BAHAYA</b> dengan tiap angka nempel sumbernya.</p>
+<p class="sub">Agen Pemeriksa Token Solana — tempel alamat mint token Solana, agen mengambil data CoinGecko + Solana RPC (hanya baca, tanpa menghubungkan dompet) lalu menulis memo vonis <b>AMAN / WASPADA / BAHAYA</b> dengan tiap angka menempel sumbernya.</p>
 <input id="addr" placeholder="Alamat mint token Solana, mis. EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v" spellcheck="false">
 <button id="go">Cek token</button>
 <div class="examples">
@@ -22,14 +22,14 @@ footer{color:#888;font-size:13px;margin-top:24px}
 </div>
 <div id="out"></div>
 <h2 style="color:#f5c542;margin-top:36px">🔥 Narasi lagi naik</h2>
-<p class="sub">Coin Solana yang lagi meledak 24 jam terakhir (CoinGecko/GeckoTerminal trending). Klik coin-nya buat lihat coin OG &amp; coin mirip namanya (mis. BONK → CATBONK) — yang biasanya ikut kecipratan narasi.</p>
-<div id="trend"><p class="sub">Narik data trending…</p></div>
+<p class="sub">Koin Solana yang lagi meledak 24 jam terakhir (CoinGecko/GeckoTerminal trending). Klik koinnya buat lihat koin OG &amp; koin mirip namanya (mis. BONK → CATBONK) — yang biasanya ikut kecipratan narasi.</p>
+<div id="trend"><p class="sub">Mengambil data koin yang lagi naik…</p></div>
 <div id="related"></div>
-<footer>Data market by CoinGecko (GeckoTerminal onchain) + Solana JSON-RPC. Alat bantu riset, bukan saran finansial.</footer>
+<footer>Data pasar oleh CoinGecko (GeckoTerminal onchain) + Solana JSON-RPC. Alat bantu riset, bukan saran finansial.</footer>
 <script>
 const out=document.getElementById('out'),addr=document.getElementById('addr'),go=document.getElementById('go');
 async function check(a){
-  go.disabled=true;out.innerHTML='<p>Agent lagi narik data CoinGecko + Solana RPC…</p>';
+  go.disabled=true;out.innerHTML='<p>Agen lagi mengambil data CoinGecko + Solana RPC…</p>';
   try{
     let j;
     try{
@@ -62,7 +62,7 @@ function row(p,tag){
   const btn=(label,fn)=>`<button style="margin:4px 4px 0 0;padding:5px 10px;font-size:12px" onclick="${fn}">${label}</button>`;
   return `<div style="padding:10px 12px;border:1px solid #2a2a35;border-radius:10px;margin:6px 0;background:#14141b">
    <div style="display:flex;justify-content:space-between;gap:8px">
-    <div><b>${nm}</b> ${tag||''}<br><span class="sub">pool ${age(a.pool_created_at)} · reserve ${fmt$(Number(a.reserve_in_usd))} · vol ${fmt$(Number(a.volume_usd.h24))}</span></div>
+    <div><b>${nm}</b> ${tag||''}<br><span class="sub">kolam ${age(a.pool_created_at)} · likuiditas ${fmt$(Number(a.reserve_in_usd))} · volume ${fmt$(Number(a.volume_usd.h24))}</span></div>
     <b style="color:${ch>=0?'#4ade80':'#f87171'}">${ch>=0?'+':''}${ch.toFixed(1)}%</b></div>
    <div>${btn('Cek',`document.getElementById('addr').value='${mint}';check('${mint}');window.scrollTo(0,0)`)}
    ${btn('Copy CA',`navigator.clipboard.writeText('${mint}');this.textContent='Copied ✓'`)}
@@ -76,11 +76,11 @@ async function loadTrend(){
       .sort((x,y)=>y.attributes.price_change_percentage.h24-x.attributes.price_change_percentage.h24).slice(0,10);
     document.getElementById('trend').innerHTML=movers.map(p=>
       row(p)).join('');
-  }catch(e){document.getElementById('trend').innerHTML='<p class="sub">Gagal narik trending: '+e.message+'</p>'}
+  }catch(e){document.getElementById('trend').innerHTML='<p class="sub">Gagal mengambil data: '+e.message+'</p>'}
 }
 async function loadRelated(name){
   const box=document.getElementById('related');
-  box.innerHTML='<p class="sub">Nyari coin terkait "'+name+'"…</p>';
+  box.innerHTML='<p class="sub">Mencari koin terkait "'+name+'"…</p>';
   try{
     const r=await fetch(GT+'/search/pools?query='+encodeURIComponent(name)+'&network=solana');const j=await r.json();
     const seen=new Map();
@@ -88,10 +88,10 @@ async function loadRelated(name){
     const pools=[...seen.values()].filter(p=>Number(p.attributes.reserve_in_usd)>=1000);
     const og=[...pools].sort((x,y)=>new Date(x.attributes.pool_created_at)-new Date(y.attributes.pool_created_at))[0];
     const rest=pools.filter(p=>p!==og).sort((x,y)=>y.attributes.reserve_in_usd-x.attributes.reserve_in_usd).slice(0,9);
-    box.innerHTML='<h3 style="color:#f5c542">Coin terkait "'+name+'"</h3>'
-      +(og?row(og,'<span style="color:#f5c542">👑 OG / paling dulu launch</span>'):'')
+    box.innerHTML='<h3 style="color:#f5c542">Koin terkait "'+name+'"</h3>'
+      +(og?row(og,'<span style="color:#f5c542">👑 OG / paling dulu terbit</span>'):'')
       +rest.map(p=>row(p)).join('')
-      +'<p class="sub">OG = pool tertua di antara nama mirip. Bukan jaminan aman — klik Cek buat due-diligence-nya dulu.</p>';
+      +'<p class="sub">OG = pool tertua di antara nama mirip. Bukan jaminan aman — klik Cek buat pemeriksaannya dulu.</p>';
     box.scrollIntoView({behavior:'smooth'});
   }catch(e){box.innerHTML='<p class="sub">Gagal: '+e.message+'</p>'}
 }
@@ -99,10 +99,10 @@ async function loadRelated(name){
 const fetchT=(u,o={})=>fetch(u,{...o,signal:AbortSignal.timeout(6000)});
 async function loadNarrative(mint,name,ctx){
   const box=document.getElementById('related');
-  box.innerHTML='<p class="sub">Narik narasi "'+name+'"…</p>';
+  box.innerHTML='<p class="sub">Mengambil narasi "'+name+'"…</p>';
   let html='<h3 style="color:#f5c542">Narasi: '+name+'</h3><div style="padding:12px;border:1px solid #2a2a35;border-radius:10px;background:#14141b">';
-  if(ctx){const bs=ctx.buys&&ctx.sells?(' Buy '+ctx.buys+' vs sell '+ctx.sells+(ctx.buys>ctx.sells?' — pembeli masih dominan.':' — penjual mulai dominan, hati-hati distribusi.')):'';
-    html+='<b>Kenapa lagi naik:</b> pool umur '+age(ctx.age)+', harga '+(ctx.ch>=0?'naik ':'turun ')+Math.abs(ctx.ch).toFixed(1)+'% dalam 24 jam, volume '+fmt$(ctx.vol)+' lawan reserve '+fmt$(ctx.reserve)+' ('+(ctx.vol/Math.max(ctx.reserve,1)).toFixed(1)+'x turnover).'+bs+'<br>';}
+  if(ctx){const bs=ctx.buys&&ctx.sells?(' Beli '+ctx.buys+' vs jual '+ctx.sells+(ctx.buys>ctx.sells?' — pembeli masih dominan.':' — penjual mulai dominan, hati-hati distribusi.')):'';
+    html+='<b>Kenapa lagi naik:</b> pool umur '+age(ctx.age)+', harga '+(ctx.ch>=0?'naik ':'turun ')+Math.abs(ctx.ch).toFixed(1)+'% dalam 24 jam, volume '+fmt$(ctx.vol)+' lawan reserve '+fmt$(ctx.reserve)+' ('+(ctx.vol/Math.max(ctx.reserve,1)).toFixed(1)+'x perputaran).'+bs+'<br>';}
   // CoinGecko theme + description (kalau terdaftar)
   try{
     const r=await fetchT('https://api.coingecko.com/api/v3/coins/solana/contract/'+mint);
@@ -141,7 +141,7 @@ async function loadNarrative(mint,name,ctx){
     if(uri){uri=uri.replace('https://ipfs.io/ipfs/','https://gateway.pinata.cloud/ipfs/');
       const m=await (await fetchT(uri)).json();
       if(m.description)html+='<b>Penjelasan proyek (metadata on-chain):</b> '+m.description+'<br>';
-      const ml=[['X proyek',m.twitter],['Website',m.website],['Telegram',m.telegram]].filter(x=>x[1]);
+      const ml=[['X proyek',m.twitter],['Situs',m.website],['Telegram',m.telegram]].filter(x=>x[1]);
       if(ml.length)html+=ml.map(l=>'<a href="'+l[1]+'" target="_blank" style="color:#f5c542">'+l[0]+'</a>').join(' · ')+'<br>';
     }
   }catch(e){}
@@ -149,12 +149,12 @@ async function loadNarrative(mint,name,ctx){
   try{
     const r=await fetchT('https://api.dexscreener.com/tokens/v1/solana/'+mint);
     const pairs=await r.json();const info=(pairs&&pairs[0]&&pairs[0].info)||{};
-    const links=[...(info.websites||[]).map(w=>[w.label||'Website',w.url]),...(info.socials||[]).map(s=>[s.type==='twitter'?'X (Twitter)':s.type,s.url])];
-    if(links.length)html+='<b>Link resmi proyek:</b> '+links.map(l=>'<a href="'+l[1]+'" target="_blank" style="color:#f5c542">'+l[0]+'</a>').join(' · ')+'<br>';
-    else html+='<span class="sub">Proyek belum daftarin website/social resmi di DexScreener.</span><br>';
+    const links=[...(info.websites||[]).map(w=>[w.label||'Situs',w.url]),...(info.socials||[]).map(s=>[s.type==='twitter'?'X (Twitter)':s.type,s.url])];
+    if(links.length)html+='<b>Tautan resmi proyek:</b> '+links.map(l=>'<a href="'+l[1]+'" target="_blank" style="color:#f5c542">'+l[0]+'</a>').join(' · ')+'<br>';
+    else html+='<span class="sub">Proyek belum mendaftarkan situs/media sosial resmi di DexScreener.</span><br>';
   }catch(e){}
-  html+='<b>Cari momennya di X:</b> <a href="https://x.com/search?q='+encodeURIComponent('$'+name)+'&src=typed_query&f=live" target="_blank" style="color:#f5c542">post terbaru $'+name+'</a> · <a href="https://x.com/search?q='+encodeURIComponent(mint)+'&src=typed_query&f=live" target="_blank" style="color:#f5c542">post berisi CA</a>';
-  html+='<br><span class="sub">Narasi coin launchpad biasanya lahir dari momen di X — link di atas langsung ke post live-nya.</span></div>';
+  html+='<b>Cari momennya di X:</b> <a href="https://x.com/search?q='+encodeURIComponent('$'+name)+'&src=typed_query&f=live" target="_blank" style="color:#f5c542">kiriman terbaru $'+name+'</a> · <a href="https://x.com/search?q='+encodeURIComponent(mint)+'&src=typed_query&f=live" target="_blank" style="color:#f5c542">kiriman berisi CA</a>';
+  html+='<br><span class="sub">Narasi koin launchpad biasanya lahir dari momen di X — tautan di atas langsung ke kiriman terbarunya.</span></div>';
   box.innerHTML=html;
   box.scrollIntoView({behavior:'smooth'});
 }
