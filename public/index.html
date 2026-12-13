@@ -122,8 +122,10 @@ async function loadNarrative(mint,name,ctx){
     const hits=(sr.query&&sr.query.search)||[];
     const hit=hits.find(h=>h.title.toLowerCase().includes(name.toLowerCase()));
     if(hit){
-      const sum=await (await fetchT('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(hit.title))).json();
-      if(sum.extract)html+='<b>Tokoh/momen di balik nama (Wikipedia):</b> '+sum.extract.slice(0,500)+'<br>';
+      let extract='';
+      try{const sum=await (await fetchT('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(hit.title))).json();extract=sum.extract||'';}catch(e){}
+      if(!extract)extract=(hit.snippet||'').replace(/<[^>]+>/g,'');
+      if(extract)html+='<b>Tokoh/momen di balik nama (Wikipedia — '+hit.title+'):</b> '+extract.slice(0,500)+'<br>';
     }
   }catch(e){}
   // Deskripsi resmi dari metadata on-chain token (pump.fun nulis di sini)
