@@ -60,10 +60,11 @@ const baseMint=p=>p.relationships.base_token.data.id.replace('solana_','');
 
 // Skor ledakan: kenaikan 1 jam (pemicu segar) + perputaran volume/likuiditas + transaksi 1 jam
 function skorLedakan(a){
-  const ch1=Math.max(0,Number(a.price_change_percentage.h1)||0);
+  const ch1raw=Number(a.price_change_percentage.h1)||0;const ch1=Math.max(0,ch1raw);
   const putar=(Number(a.volume_usd.h24)||0)/Math.max(Number(a.reserve_in_usd)||1,1);
   const tx1=(a.transactions?.h1?.buys||0)+(a.transactions?.h1?.sells||0);
-  return Math.min(ch1,200)*0.5 + Math.min(putar,50)*2 + Math.min(tx1,2000)/20;
+  const dasar=Math.min(ch1,200)*0.5 + Math.min(putar,50)*2 + Math.min(tx1,2000)/20;
+  return ch1raw<0?dasar*0.35:dasar; // lagi turun 1 jam = distribusi, skor dipotong
 }
 function row(p,tag){
   const a=p.attributes,ch=Number(a.price_change_percentage.h24),mint=baseMint(p),nm=baseName(a.name);
