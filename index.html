@@ -66,7 +66,7 @@ function row(p,tag){
     <b style="color:${ch>=0?'#4ade80':'#f87171'}">${ch>=0?'+':''}${ch.toFixed(1)}%</b></div>
    <div>${btn('Cek',`document.getElementById('addr').value='${mint}';check('${mint}');window.scrollTo(0,0)`)}
    ${btn('Copy CA',`navigator.clipboard.writeText('${mint}');this.textContent='Copied ✓'`)}
-   ${btn('Narasi',`loadNarrative('${mint}','${nm.replace(/'/g,'')}')`)}
+   ${btn('Narasi',`loadNarrative('${mint}','${nm.replace(/'/g,'')}',${JSON.stringify({ch,age:a.pool_created_at,reserve:Number(a.reserve_in_usd),vol:Number(a.volume_usd.h24),buys:a.transactions?.h24?.buys,sells:a.transactions?.h24?.sells})})`)}
    ${btn('Narasi yang sama',`loadRelated('${nm.replace(/'/g,'')}')`)}</div></div>`;
 }
 async function loadTrend(){
@@ -96,10 +96,12 @@ async function loadRelated(name){
   }catch(e){box.innerHTML='<p class="sub">Gagal: '+e.message+'</p>'}
 }
 
-async function loadNarrative(mint,name){
+async function loadNarrative(mint,name,ctx){
   const box=document.getElementById('related');
   box.innerHTML='<p class="sub">Narik narasi "'+name+'"…</p>';
   let html='<h3 style="color:#f5c542">Narasi: '+name+'</h3><div style="padding:12px;border:1px solid #2a2a35;border-radius:10px;background:#14141b">';
+  if(ctx){const bs=ctx.buys&&ctx.sells?(' Buy '+ctx.buys+' vs sell '+ctx.sells+(ctx.buys>ctx.sells?' — pembeli masih dominan.':' — penjual mulai dominan, hati-hati distribusi.')):'';
+    html+='<b>Kenapa lagi naik:</b> pool umur '+age(ctx.age)+', harga '+(ctx.ch>=0?'naik ':'turun ')+Math.abs(ctx.ch).toFixed(1)+'% dalam 24 jam, volume '+fmt$(ctx.vol)+' lawan reserve '+fmt$(ctx.reserve)+' ('+(ctx.vol/Math.max(ctx.reserve,1)).toFixed(1)+'x turnover).'+bs+'<br>';}
   // CoinGecko theme + description (kalau terdaftar)
   try{
     const r=await fetch('https://api.coingecko.com/api/v3/coins/solana/contract/'+mint);
