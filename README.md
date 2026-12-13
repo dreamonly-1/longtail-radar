@@ -19,7 +19,14 @@ Read-only by design: no wallet connection, no signing, no spending.
 
 ![Small token check — BAHAYA, reserve kill flag](screenshots/03-ui-qtc-bahaya.png)
 
-## Run the demo
+## Live demo
+
+https://chilly-waffle-92gf.here.now/ — static build, the same agent modules
+run client-side in the browser (CoinGecko/GeckoTerminal + Solana RPC, CORS).
+Deep link a token: `?address=<mint>`. Demo video (2:56):
+https://chilly-waffle-92gf.here.now/longtail-radar-demo.mp4
+
+## Run the demo locally
 
 Requirements: Node.js 18+ (zero npm dependencies).
 
