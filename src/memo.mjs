@@ -15,7 +15,8 @@ export function buildMemo(d, s) {
     lines.push(`Kill flag:`);
     for (const k of s.killFlags) lines.push(`- ⛔ ${k}`);
   }
-  if (s.missingCritical) lines.push(`Catatan: ada data kritis yang tidak tersedia — verdict dibatasi maksimal WASPADA (fail-closed).`);
+  if (s.missingCritical && s.verdict !== "BAHAYA") lines.push(`Catatan: ada data kritis yang tidak tersedia — verdict dibatasi maksimal WASPADA (fail-closed, tidak pernah diasumsikan aman).`);
+  else if (s.missingCritical) lines.push(`Catatan: sebagian data kritis tidak tersedia dan dinilai 0 (fail-closed).`);
   lines.push("");
   for (const f of s.factors) {
     lines.push(`### ${f.name}: ${f.score}/${f.max}`);

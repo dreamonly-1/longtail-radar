@@ -115,7 +115,7 @@ export async function fetchTokenData(address, env = process.env) {
       sources.push("CoinGecko API GET /onchain/networks/solana/tokens/{address}/info (API key)");
     } catch (e) { unavailable.push(`CoinGecko API onchain token info (dengan key): ${e.message}`); }
   } else {
-    unavailable.push("CoinGecko API onchain token info/holders/security: butuh COINGECKO_API_KEY (endpoint balas 401 tanpa key) — klaim akses Analyst hackathon lalu isi .env.");
+    unavailable.push("CoinGecko API onchain token info/holders/security: butuh COINGECKO_API_KEY (endpoint balas 401 tanpa key) — opsional, isi COINGECKO_API_KEY di .env untuk mengaktifkannya.");
   }
   try {
     const coin = await getJson(`https://api.coingecko.com/api/v3/coins/solana/contract/${address}`);

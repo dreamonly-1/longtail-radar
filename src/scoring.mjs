@@ -34,7 +34,7 @@ function factorLiquidity(d) {
     return { name: "Likuiditas (exit depth)", score: 0, max, missing: true,
       evidence: ["Total reserve pool tidak tersedia dari CoinGecko/GeckoTerminal — dianggap 0 (fail-closed)."] };
   }
-  ev.push(`Total reserve semua pool: ${fmtUsd(reserve)} (CoinGecko/GeckoTerminal token.total_reserve_in_usd)`);
+  ev.push(`Total reserve sisi quote semua pool: ${fmtUsd(reserve)} (CoinGecko token.total_reserve_in_usd — sisi quote saja, jadi lebih kecil dari reserve pool dua sisi di bawah)`);
   if (d.topPoolReserveUsd != null)
     ev.push(`Pool terbesar: ${d.topPoolName ?? "?"} reserve ${fmtUsd(d.topPoolReserveUsd)} (GeckoTerminal pools)`);
   // Absolute depth tiers: below $5k you cannot exit a meaningful position;
@@ -100,7 +100,8 @@ function factorPoolAge(d) {
     return { name: "Umur pool & aktivitas", score: 0, max, missing: true,
       evidence: ["Umur pool tidak tersedia — dianggap 0 (fail-closed)."] };
   }
-  ev.push(`Pool tertua berumur ${d.oldestPoolAgeDays.toFixed(1)} hari (GeckoTerminal pool_created_at)`);
+  const ageMin = d.oldestPoolAgeDays * 1440;
+  ev.push(`Pool tertua berumur ${ageMin < 60 ? Math.max(1, Math.round(ageMin)) + " menit" : d.oldestPoolAgeDays < 2 ? (d.oldestPoolAgeDays * 24).toFixed(1) + " jam" : d.oldestPoolAgeDays.toFixed(1) + " hari"} (GeckoTerminal pool_created_at)`);
   let score =
     d.oldestPoolAgeDays >= 180 ? 10 :
     d.oldestPoolAgeDays >= 90 ? 8 :
