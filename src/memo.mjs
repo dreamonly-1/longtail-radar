@@ -1,22 +1,33 @@
 import { fmtUsd, fmtPct } from "./scoring.mjs";
 
+const ICON = { AMAN: "🟢", WASPADA: "🟡", BAHAYA: "🔴" };
+
+function ageText(days) {
+  if (days == null) return "n/a";
+  const min = days * 1440;
+  if (min < 60) return `${Math.max(1, Math.round(min))} mnt`;
+  if (days < 2) return `${(days * 24).toFixed(1)} jam`;
+  return `${days.toFixed(1)} hari`;
+}
+
 export function buildMemo(d, s) {
   const title = d.name ? `${d.name} (${d.symbol ?? "?"})` : "Token tidak dikenal";
   const lines = [];
-  lines.push(`# LongTail Radar — memo due-diligence`);
-  lines.push(`Token: ${title}`);
-  lines.push(`Alamat mint: ${d.address}`);
-  lines.push(`Dicek: ${d.fetchedAt} · Mode: read-only (tanpa connect wallet, tanpa sign, tanpa spend)`);
-  lines.push(`Harga: ${d.priceUsd != null ? "$" + d.priceUsd : "n/a"} · Market cap: ${fmtUsd(d.marketCapUsd)} · FDV: ${fmtUsd(d.fdvUsd)} · Volume 24j: ${fmtUsd(d.volume24hUsd)} (CoinGecko/GeckoTerminal)`);
-  if (d.categories?.length) lines.push(`Kategori CoinGecko: ${d.categories.join(", ")}`);
+  // --- Kartu ringkas: baca 5 detik, gaya bot sinyal ---
+  lines.push(`${ICON[s.verdict] ?? ""} ${title} — ${s.verdict} ${s.total}/${s.maxTotal}`);
+  lines.push(`⛓️ Solana · ⏱️ pool ${ageText(d.oldestPoolAgeDays)} · ${d.mintAuthority || d.freezeAuthority ? "⚠️ authority HIDUP" : "authority revoked"}`);
+  lines.push(`💰 MC ${fmtUsd(d.marketCapUsd ?? d.fdvUsd)}${d.marketCapUsd == null && d.fdvUsd != null ? " (FDV)" : ""} · 💧 Reserve ${fmtUsd(d.totalReserveUsd)}`);
+  lines.push(`📊 Vol 24j ${fmtUsd(d.volume24hUsd)} · 🟢 Buy ${d.buys24h ?? "n/a"} | 🔴 Sell ${d.sells24h ?? "n/a"}`);
+  if (d.top10SharePct != null) lines.push(`🏆 Top 10 holder ${fmtPct(d.top10SharePct)}`);
+  else lines.push(`🏆 Holder: data tidak tersedia (dinilai 0, fail-closed)`);
+  for (const k of s.killFlags) lines.push(`⛔ ${k}`);
+  if (s.missingCritical && s.verdict !== "BAHAYA")
+    lines.push(`⚠️ Data kritis belum lengkap — verdict mentok WASPADA, tidak pernah diasumsikan aman.`);
+  lines.push(`CA: ${d.address}`);
   lines.push("");
-  lines.push(`## Verdict: ${s.verdict} — skor ${s.total}/${s.maxTotal}`);
-  if (s.killFlags.length) {
-    lines.push(`Kill flag:`);
-    for (const k of s.killFlags) lines.push(`- ⛔ ${k}`);
-  }
-  if (s.missingCritical && s.verdict !== "BAHAYA") lines.push(`Catatan: ada data kritis yang tidak tersedia — verdict dibatasi maksimal WASPADA (fail-closed, tidak pernah diasumsikan aman).`);
-  else if (s.missingCritical) lines.push(`Catatan: sebagian data kritis tidak tersedia dan dinilai 0 (fail-closed).`);
+  lines.push(`--- detail ---`);
+  lines.push(`Dicek: ${d.fetchedAt} · read-only (tanpa connect wallet/sign/spend) · Harga ${d.priceUsd != null ? "$" + d.priceUsd : "n/a"}`);
+  if (d.categories?.length) lines.push(`Kategori CoinGecko: ${d.categories.join(", ")}`);
   lines.push("");
   for (const f of s.factors) {
     lines.push(`### ${f.name}: ${f.score}/${f.max}`);
@@ -28,7 +39,7 @@ export function buildMemo(d, s) {
     for (const p of d.topPools)
       lines.push(`- ${p.name} · reserve ${fmtUsd(p.reserveUsd)} · volume 24j ${fmtUsd(p.volume24hUsd)} · dibuat ${p.createdAt} · ${p.address}`);
     if (d.spoofPoolsDropped > 0)
-      lines.push(`- ⚠️ ${d.spoofPoolsDropped} pool dibuang dari daftar: reserve yang diklaim >2x total reserve token (indikasi pool spoof/manipulasi data).`);
+      lines.push(`- ⚠️ ${d.spoofPoolsDropped} pool dibuang: reserve diklaim >2x total reserve token (indikasi spoof).`);
   }
   if (d.unavailable?.length) {
     lines.push("");
@@ -37,6 +48,6 @@ export function buildMemo(d, s) {
   }
   lines.push("");
   lines.push(`Sumber: ${d.sources.join(" · ")}`);
-  lines.push(`Data market by CoinGecko. Memo ini alat bantu riset, bukan saran finansial.`);
+  lines.push(`Data market by CoinGecko. Alat bantu riset, bukan saran finansial. DYOR.`);
   return lines.join("\n");
 }

@@ -85,6 +85,7 @@ export async function fetchTokenData(address, env = process.env) {
       d.priceChange24hPct = num(top.price_change_percentage?.h24);
       const tx = top.transactions?.h24;
       d.txns24h = tx ? (tx.buys ?? 0) + (tx.sells ?? 0) : null;
+      d.buys24h = tx?.buys ?? null; d.sells24h = tx?.sells ?? null;
       const ages = list.map((p) => Date.parse(p.pool_created_at)).filter(Number.isFinite);
       if (ages.length) d.oldestPoolAgeDays = (Date.now() - Math.min(...ages)) / 86400000;
       d.topPools = list.slice(0, 5).map((p) => ({
