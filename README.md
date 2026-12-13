@@ -23,8 +23,8 @@ Read-only by design: no wallet connection, no signing, no spending.
 
 https://chilly-waffle-92gf.here.now/ — static build, the same agent modules
 run client-side in the browser (CoinGecko/GeckoTerminal + Solana RPC, CORS).
-Deep link a token: `?address=<mint>`. Demo video (2:56):
-https://chilly-waffle-92gf.here.now/longtail-radar-demo.mp4
+Deep link a token: `?address=<mint>`. Demo video (1:10, narrated):
+https://chilly-waffle-92gf.here.now/longtail-radar-demo-short.mp4
 
 ## Run the demo locally
 
