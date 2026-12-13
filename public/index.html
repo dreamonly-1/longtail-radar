@@ -58,11 +58,16 @@ const age=d=>{const m=(Date.now()-new Date(d))/60000;return m<60?Math.round(m)+'
 const baseName=n=>n.split('/')[0].trim();
 const baseMint=p=>p.relationships.base_token.data.id.replace('solana_','');
 function row(p,tag){
-  const a=p.attributes,ch=Number(a.price_change_percentage.h24);
-  return `<div style="display:flex;justify-content:space-between;gap:8px;padding:10px 12px;border:1px solid #2a2a35;border-radius:10px;margin:6px 0;background:#14141b">
-   <div><b>${baseName(a.name)}</b> ${tag||''}<br><span class="sub">pool ${age(a.pool_created_at)} · reserve ${fmt$(Number(a.reserve_in_usd))} · vol ${fmt$(Number(a.volume_usd.h24))}</span></div>
-   <div style="text-align:right"><b style="color:${ch>=0?'#4ade80':'#f87171'}">${ch>=0?'+':''}${ch.toFixed(1)}%</b><br>
-   <button style="margin:4px 0 0;padding:5px 12px" onclick="document.getElementById('addr').value='${baseMint(p)}';check('${baseMint(p)}');window.scrollTo(0,0)">Cek</button></div></div>`;
+  const a=p.attributes,ch=Number(a.price_change_percentage.h24),mint=baseMint(p),nm=baseName(a.name);
+  const btn=(label,fn)=>`<button style="margin:4px 4px 0 0;padding:5px 10px;font-size:12px" onclick="${fn}">${label}</button>`;
+  return `<div style="padding:10px 12px;border:1px solid #2a2a35;border-radius:10px;margin:6px 0;background:#14141b">
+   <div style="display:flex;justify-content:space-between;gap:8px">
+    <div><b>${nm}</b> ${tag||''}<br><span class="sub">pool ${age(a.pool_created_at)} · reserve ${fmt$(Number(a.reserve_in_usd))} · vol ${fmt$(Number(a.volume_usd.h24))}</span></div>
+    <b style="color:${ch>=0?'#4ade80':'#f87171'}">${ch>=0?'+':''}${ch.toFixed(1)}%</b></div>
+   <div>${btn('Cek',`document.getElementById('addr').value='${mint}';check('${mint}');window.scrollTo(0,0)`)}
+   ${btn('Copy CA',`navigator.clipboard.writeText('${mint}');this.textContent='Copied ✓'`)}
+   ${btn('Narasi',`loadNarrative('${mint}','${nm.replace(/'/g,'')}')`)}
+   ${btn('Narasi yang sama',`loadRelated('${nm.replace(/'/g,'')}')`)}</div></div>`;
 }
 async function loadTrend(){
   try{
@@ -70,7 +75,7 @@ async function loadTrend(){
     const movers=j.data.filter(p=>Number(p.attributes.reserve_in_usd)>=10000)
       .sort((x,y)=>y.attributes.price_change_percentage.h24-x.attributes.price_change_percentage.h24).slice(0,10);
     document.getElementById('trend').innerHTML=movers.map(p=>
-      `<div onclick="loadRelated('${baseName(p.attributes.name).replace(/'/g,'')}')" style="cursor:pointer">${row(p,'<span class=sub>· klik buat coin terkait</span>')}</div>`).join('');
+      row(p)).join('');
   }catch(e){document.getElementById('trend').innerHTML='<p class="sub">Gagal narik trending: '+e.message+'</p>'}
 }
 async function loadRelated(name){
@@ -89,6 +94,25 @@ async function loadRelated(name){
       +'<p class="sub">OG = pool tertua di antara nama mirip. Bukan jaminan aman — klik Cek buat due-diligence-nya dulu.</p>';
     box.scrollIntoView({behavior:'smooth'});
   }catch(e){box.innerHTML='<p class="sub">Gagal: '+e.message+'</p>'}
+}
+
+async function loadNarrative(mint,name){
+  const box=document.getElementById('related');
+  box.innerHTML='<p class="sub">Narik narasi "'+name+'" dari CoinGecko…</p>';
+  try{
+    const r=await fetch('https://api.coingecko.com/api/v3/coins/solana/contract/'+mint);
+    if(!r.ok)throw new Error('belum terdaftar di CoinGecko');
+    const d=await r.json();
+    const cats=(d.categories||[]).filter(c=>!/Ecosystem|Index/.test(c));
+    const desc=((d.description||{}).en||'').replace(/<[^>]+>/g,'').slice(0,400);
+    box.innerHTML='<h3 style="color:#f5c542">Narasi: '+name+'</h3><div style="padding:12px;border:1px solid #2a2a35;border-radius:10px;background:#14141b">'
+      +(cats.length?'<b>Tema:</b> '+cats.join(' · ')+'<br>':'')
+      +(desc?desc+'…':'<span class="sub">CoinGecko belum punya deskripsi buat coin ini.</span>')
+      +'<br><span class="sub">Sumber: CoinGecko. Tema di atas = narasi yang nempel ke coin ini; coin lain bertema sama biasanya ikut gerak pas tema ini lagi rame.</span></div>';
+  }catch(e){
+    box.innerHTML='<h3 style="color:#f5c542">Narasi: '+name+'</h3><div style="padding:12px;border:1px solid #2a2a35;border-radius:10px;background:#14141b">Coin ini '+e.message+' — kemungkinan token launchpad baru yang narasinya murni dari nama/momen di X. Cek tombol "Narasi yang sama" buat lihat coin senama yang lebih dulu ada.</div>';
+  }
+  box.scrollIntoView({behavior:'smooth'});
 }
 loadTrend();
 </script></body></html>
