@@ -96,7 +96,7 @@ async function loadRelated(name){
     for(const p of j.data){const m=baseMint(p);if(!seen.has(m)||Number(p.attributes.reserve_in_usd)>Number(seen.get(m).attributes.reserve_in_usd))seen.set(m,p)}
     const pools=[...seen.values()].filter(p=>Number(p.attributes.reserve_in_usd)>=1000);
     const og=[...pools].sort((x,y)=>new Date(x.attributes.pool_created_at)-new Date(y.attributes.pool_created_at))[0];
-    const rest=pools.filter(p=>p!==og).sort((x,y)=>y.attributes.reserve_in_usd-x.attributes.reserve_in_usd).slice(0,9);
+    const rest=pools.filter(p=>p!==og).sort((x,y)=>skorLedakan(y.attributes)-skorLedakan(x.attributes)).slice(0,9);
     box.innerHTML='<h3 style="color:#f5c542">Koin terkait "'+name+'"</h3>'
       +(og?row(og,'<span style="color:#f5c542">👑 OG / paling dulu terbit</span>'):'')
       +rest.map(p=>row(p)).join('')
