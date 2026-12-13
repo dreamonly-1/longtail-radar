@@ -117,7 +117,7 @@ async function loadNarrative(mint,name,ctx){
 
   // Riset narasi: cari tokoh/momen di balik nama coin di Wikipedia
   try{
-    const q=encodeURIComponent(name+' viral OR meme OR monkey OR cat OR dog OR AI');
+    const q=encodeURIComponent(name+' viral monkey cat dog meme');
     const sr=await (await fetchT('https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch='+q+'&srlimit=3&format=json&origin=*')).json();
     const hits=(sr.query&&sr.query.search)||[];
     const hit=hits.find(h=>h.title.toLowerCase().includes(name.toLowerCase()));
