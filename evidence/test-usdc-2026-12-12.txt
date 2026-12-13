@@ -1,0 +1,38 @@
+# LongTail Radar — memo due-diligence
+Token: USD Coin (USDC)
+Alamat mint: EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v
+Dicek: 2026-12-12T10:10:31.140Z · Mode: read-only (tanpa connect wallet, tanpa sign, tanpa spend)
+Harga: $1.0028412292 · Market cap: $69.95B · FDV: $8.52B · Volume 24j: $429.04M (CoinGecko/GeckoTerminal)
+Kategori CoinGecko: Stablecoins, USD Stablecoin, Solana Ecosystem, Avalanche Ecosystem, Polygon Ecosystem, Near Protocol Ecosystem, Arbitrum Ecosystem, Celo Ecosystem, Ethereum Ecosystem, XDC Ecosystem, Cronos Ecosystem, Algorand Ecosystem, Optimism Ecosystem, Aptos Ecosystem, ZkSync Ecosystem, Sui Ecosystem, Base Ecosystem, Injective Ecosystem, Starknet Ecosystem, Hedera Ecosystem, Stellar Ecosystem, XRP Ledger Ecosystem, X Layer Ecosystem, Hyperliquid Ecosystem, Sonic Ecosystem, Fiat-backed Stablecoin, Sei Network Ecosystem, World Chain Ecosystem, Morph L2 Ecosystem, World Liberty Financial Portfolio, Ink Ecosystem, Made in USA, Unichain Ecosystem, HyperEVM Ecosystem, Plume Network Ecosystem, Plasma Ecosystem, Monad Ecosystem, Base Native, MiCA-Compliant Stablecoin, Arc Ecosystem, GENIUS Act Compliant Stablecoin, Pharos Ecosystem, Elysium (Kinetiq) Ecosystem
+
+## Verdict: WASPADA — skor 51/100
+Catatan: ada data kritis yang tidak tersedia — verdict dibatasi maksimal WASPADA (fail-closed).
+
+### Likuiditas (exit depth): 18/25
+- Total reserve semua pool: $296.46M (CoinGecko/GeckoTerminal token.total_reserve_in_usd)
+- Pool terbesar: SOL / USDC reserve $14.35M (GeckoTerminal pools)
+- Reserve / market cap: 0.4% (reserve $296.46M vs mcap $69.95B)
+### Konsentrasi holder: 0/20
+- Data largest accounts tidak tersedia dari Solana RPC — dianggap 0 (fail-closed).
+### Mint/freeze authority: 0/20
+- Mint authority MASIH HIDUP: BJE5MMbqXjVwjAF7oxwPYXnTXDyspzZyt4vwenNw5ruG — supply bisa ditambah kapan saja (Solana RPC mint account)
+- Freeze authority MASIH HIDUP: 7dGbd2QZcCKcTndnHcTL8q7SMVXAkp688NTQYwrRCrar — akun token bisa dibekukan (Solana RPC)
+- Catatan: token terdaftar di CoinGecko sebagai "usd-coin" — authority aktif pada issuer besar (mis. stablecoin) adalah model operasional, tetap dicatat sebagai risiko kontrol terpusat.
+### Umur pool & aktivitas: 15/15
+- Pool tertua berumur 225.4 hari (GeckoTerminal pool_created_at)
+- Transaksi 24 jam di pool terbesar: 69319 (GeckoTerminal transactions.h24)
+### Volume & stabilitas harga: 18/20
+- Volume 24 jam: $429.04M (CoinGecko/GeckoTerminal volume_usd.h24)
+- Turnover volume/reserve 24 jam: 1.45x
+- Perubahan harga 24 jam (pool terbesar): -0.3% (GeckoTerminal price_change_percentage.h24)
+
+### Pool teratas (CoinGecko/GeckoTerminal)
+- SOL / USDC · reserve $14.35M · volume 24j $55.78M · dibuat 2026-05-01T00:00:06Z · Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE
+- ⚠️ 19 pool dibuang dari daftar: reserve yang diklaim >2x total reserve token (indikasi pool spoof/manipulasi data).
+
+### Data yang TIDAK tersedia (tidak dikarang)
+- CoinGecko API onchain token info/holders/security: butuh COINGECKO_API_KEY (endpoint balas 401 tanpa key) — klaim akses Analyst hackathon lalu isi .env.
+- Solana RPC largest accounts: Too many requests for a specific RPC call
+
+Sumber: CoinGecko/GeckoTerminal GET /networks/solana/tokens/{address} · CoinGecko/GeckoTerminal GET /networks/solana/tokens/{address}/pools · CoinGecko API GET /coins/solana/contract/{address} · Solana RPC getAccountInfo (mint account)
+Data market by CoinGecko. Memo ini alat bantu riset, bukan saran finansial.

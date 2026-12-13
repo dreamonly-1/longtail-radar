@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LongTail Radar — Solana Token Due-Diligence Agent</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#0b0b0f;color:#eee;max-width:860px;margin:0 auto;padding:24px}
+h1{color:#f5c542} .sub{color:#aaa} input{width:100%;padding:12px;border-radius:8px;border:1px solid #444;background:#16161d;color:#fff;font-size:15px}
+button{margin-top:10px;padding:12px 22px;border:0;border-radius:8px;background:#f5c542;color:#111;font-weight:700;cursor:pointer}
+button:disabled{opacity:.5} .verdict{font-size:28px;font-weight:800;margin:18px 0 4px}
+.AMAN{color:#4ade80}.WASPADA{color:#facc15}.BAHAYA{color:#f87171}
+pre{white-space:pre-wrap;background:#14141b;border:1px solid #2a2a35;border-radius:10px;padding:16px;line-height:1.5}
+.examples button{background:#222;color:#f5c542;margin-right:8px;font-weight:400}
+footer{color:#888;font-size:13px;margin-top:24px}
+</style></head><body>
+<h1>LongTail Radar</h1>
+<p class="sub">Solana Token Due-Diligence Agent — tempel alamat mint token Solana, agent narik data CoinGecko + Solana RPC (read-only, tanpa connect wallet) lalu nulis memo verdict <b>AMAN / WASPADA / BAHAYA</b> dengan tiap angka nempel sumbernya.</p>
+<input id="addr" placeholder="Alamat mint token Solana, mis. EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v" spellcheck="false">
+<button id="go">Cek token</button>
+<div class="examples">
+<button data-a="EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v">Contoh: USDC</button>
+<button data-a="So11111111111111111111111111111111111111112">Contoh: wSOL</button>
+<button data-a="DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263">Contoh: BONK</button>
+</div>
+<div id="out"></div>
+<footer>Data market by CoinGecko (GeckoTerminal onchain) + Solana JSON-RPC. Alat bantu riset, bukan saran finansial.</footer>
+<script>
+const out=document.getElementById('out'),addr=document.getElementById('addr'),go=document.getElementById('go');
+async function check(a){
+  go.disabled=true;out.innerHTML='<p>Agent lagi narik data CoinGecko + Solana RPC…</p>';
+  try{
+    let j;
+    try{
+      const r=await fetch('/api/check?address='+encodeURIComponent(a));
+      j=await r.json();
+      if(!r.ok||j.error)throw new Error(j.error||('HTTP '+r.status));
+    }catch(serverErr){
+      // Static hosting has no /api/check: run the same agent client-side.
+      const m=await import('./src/browser-check.mjs');
+      j=await m.checkTokenBrowser(a);
+    }
+    out.innerHTML='<div class="verdict '+j.scoring.verdict+'">'+j.scoring.verdict+' · '+j.scoring.total+'/'+j.scoring.maxTotal+'</div><pre></pre>';
+    out.querySelector('pre').textContent=j.memo;
+  }catch(e){out.innerHTML='<p style="color:#f87171">Error: '+e.message+'</p>'}
+  go.disabled=false;
+}
+go.onclick=()=>check(addr.value.trim());
+addr.onkeydown=e=>{if(e.key==='Enter')check(addr.value.trim())};
+document.querySelectorAll('.examples button').forEach(b=>b.onclick=()=>{addr.value=b.dataset.a;check(b.dataset.a)});
+const preset=new URLSearchParams(location.search).get('address');
+if(preset){addr.value=preset;check(preset)}
+</script></body></html>

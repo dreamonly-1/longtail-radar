@@ -1,0 +1,39 @@
+# LongTail Radar — memo due-diligence
+Token: Quantum Coin (QTC)
+Alamat mint: 9gQSAG4y44LB7XBRmstFg1ZrW9omqr4nVmrSwTjRV5L2
+Dicek: 2026-12-12T10:11:10.609Z · Mode: read-only (tanpa connect wallet, tanpa sign, tanpa spend)
+Harga: $0.000003016114379 · Market cap: n/a · FDV: $3.0k · Volume 24j: $2.6k (CoinGecko/GeckoTerminal)
+
+## Verdict: BAHAYA — skor 44/100
+Kill flag:
+- ⛔ Reserve total $1.7k < $2k — praktis tidak ada exit.
+Catatan: ada data kritis yang tidak tersedia — verdict dibatasi maksimal WASPADA (fail-closed).
+
+### Likuiditas (exit depth): 2/25
+- Total reserve semua pool: $1.7k (CoinGecko/GeckoTerminal token.total_reserve_in_usd)
+- Pool terbesar: QTC / SOL reserve $2.5k (GeckoTerminal pools)
+- Market cap tidak tersedia — rasio reserve/mcap tidak dinilai.
+### Konsentrasi holder: 0/20
+- Data largest accounts tidak tersedia dari Solana RPC — dianggap 0 (fail-closed).
+### Mint/freeze authority: 20/20
+- Mint authority sudah di-revoke (null) — supply tidak bisa ditambah (Solana RPC)
+- Freeze authority sudah di-revoke (null) (Solana RPC)
+### Umur pool & aktivitas: 13/15
+- Pool tertua berumur 334.0 hari (GeckoTerminal pool_created_at)
+- Transaksi 24 jam di pool terbesar: 66 (GeckoTerminal transactions.h24)
+### Volume & stabilitas harga: 9/20
+- Volume 24 jam: $2.6k (CoinGecko/GeckoTerminal volume_usd.h24)
+- Turnover volume/reserve 24 jam: 1.51x
+- Perubahan harga 24 jam (pool terbesar): -20.9% (GeckoTerminal price_change_percentage.h24)
+
+### Pool teratas (CoinGecko/GeckoTerminal)
+- QTC / SOL · reserve $2.5k · volume 24j $2.6k · dibuat 2026-12-10T17:18:10Z · 9gWGG3YCxz9CHg3yirasssQN7NnaUyGDPdHuxwpZhAKn
+- QTC / SOL · reserve $0.00 · volume 24j $0.00 · dibuat 2026-01-12T10:03:23Z · FuyEBFhaQVABt26pJ5yjWRxSDqybnPyz6KWTDGVdWDJB
+
+### Data yang TIDAK tersedia (tidak dikarang)
+- CoinGecko API onchain token info/holders/security: butuh COINGECKO_API_KEY (endpoint balas 401 tanpa key) — klaim akses Analyst hackathon lalu isi .env.
+- CoinGecko API coin by contract: HTTP 404 (token mungkin belum terdaftar / rate limit)
+- Solana RPC largest accounts: Too many requests for a specific RPC call
+
+Sumber: CoinGecko/GeckoTerminal GET /networks/solana/tokens/{address} · CoinGecko/GeckoTerminal GET /networks/solana/tokens/{address}/pools · Solana RPC getAccountInfo (mint account)
+Data market by CoinGecko. Memo ini alat bantu riset, bukan saran finansial.

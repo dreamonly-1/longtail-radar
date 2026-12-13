@@ -1,0 +1,11 @@
+{
+  "name": "longtail-radar",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server.mjs",
+    "check": "node src/check.mjs",
+    "test": "node --test test/*.test.mjs"
+  }
+}

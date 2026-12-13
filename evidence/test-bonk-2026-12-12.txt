@@ -1,0 +1,40 @@
+# LongTail Radar — memo due-diligence
+Token: Bonk (Bonk)
+Alamat mint: DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263
+Dicek: 2026-12-12T10:10:50.410Z · Mode: read-only (tanpa connect wallet, tanpa sign, tanpa spend)
+Harga: $0.000001882698207 · Market cap: $165.67M · FDV: $165.67M · Volume 24j: $232.8k (CoinGecko/GeckoTerminal)
+Kategori CoinGecko: BNB Chain Ecosystem, Solana Ecosystem, Polygon Ecosystem, Meme, Arbitrum Ecosystem, Ethereum Ecosystem, Aptos Ecosystem, Dog-Themed, Solana Meme, Neon Ecosystem, GMCI Meme Index, GMCI Index, Made in USA, Unichain Ecosystem, Coinbase 50 Index, 4chan-Themed
+
+## Verdict: WASPADA — skor 72/100
+Catatan: ada data kritis yang tidak tersedia — verdict dibatasi maksimal WASPADA (fail-closed).
+
+### Likuiditas (exit depth): 19/25
+- Total reserve semua pool: $1.27M (CoinGecko/GeckoTerminal token.total_reserve_in_usd)
+- Pool terbesar: Bonk / SOL reserve $182.0k (GeckoTerminal pools)
+- Reserve / market cap: 0.8% (reserve $1.27M vs mcap $165.67M)
+### Konsentrasi holder: 0/20
+- Data largest accounts tidak tersedia dari Solana RPC — dianggap 0 (fail-closed).
+### Mint/freeze authority: 20/20
+- Mint authority sudah di-revoke (null) — supply tidak bisa ditambah (Solana RPC)
+- Freeze authority sudah di-revoke (null) (Solana RPC)
+### Umur pool & aktivitas: 15/15
+- Pool tertua berumur 1437.1 hari (GeckoTerminal pool_created_at)
+- Transaksi 24 jam di pool terbesar: 7152 (GeckoTerminal transactions.h24)
+### Volume & stabilitas harga: 18/20
+- Volume 24 jam: $232.8k (CoinGecko/GeckoTerminal volume_usd.h24)
+- Turnover volume/reserve 24 jam: 0.18x
+- Perubahan harga 24 jam (pool terbesar): 1.5% (GeckoTerminal price_change_percentage.h24)
+
+### Pool teratas (CoinGecko/GeckoTerminal)
+- Bonk / SOL · reserve $182.0k · volume 24j $92.5k · dibuat 2026-05-01T00:00:04Z · 5zpyutJu9ee6jFymDGoK7F6S5Kczqtc9FomP3ueKuyA9
+- Bonk / USDC · reserve $156.4k · volume 24j $79.6k · dibuat 2026-05-01T01:08:20Z · 31p1hptjhFo6ZD8oBqkfutNXQKGGPyi7YcEAfsyKW777
+- Bonk / USDC · reserve $57.2k · volume 24j $28.5k · dibuat 2026-06-16T19:28:58Z · 5Dp922oSaj9rdLHTxZzq1B7QV7KmwY7U7K1JNCRhc45J
+- Bonk / SOL · reserve $13.1k · volume 24j $5.1k · dibuat 2024-05-10T09:34:00Z · 6oFWm7KPLfxnwMb3z5xwBoXNSPP3JJyirAPqPSiVcnsp
+- memecoin / Bonk · reserve $2.1k · volume 24j $4.8k · dibuat 2026-12-11T18:07:08Z · 9ucgk73G6sxrLv1eRZ6AwDSzxhb9FMXSdecihFzDfZ8W
+
+### Data yang TIDAK tersedia (tidak dikarang)
+- CoinGecko API onchain token info/holders/security: butuh COINGECKO_API_KEY (endpoint balas 401 tanpa key) — klaim akses Analyst hackathon lalu isi .env.
+- Solana RPC largest accounts: Too many requests for a specific RPC call
+
+Sumber: CoinGecko/GeckoTerminal GET /networks/solana/tokens/{address} · CoinGecko/GeckoTerminal GET /networks/solana/tokens/{address}/pools · CoinGecko API GET /coins/solana/contract/{address} · Solana RPC getAccountInfo (mint account)
+Data market by CoinGecko. Memo ini alat bantu riset, bukan saran finansial.

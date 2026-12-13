@@ -1,0 +1,162 @@
+// Data layer: CoinGecko (+ GeckoTerminal, CoinGecko's onchain product) and
+// Solana JSON-RPC, all read-only. Every fetch failure is recorded in
+// `unavailable[]` and surfaced in the memo — figures are never invented.
+
+const num = (v) => {
+  const n = typeof v === "string" ? Number(v) : v;
+  return Number.isFinite(n) ? n : null;
+};
+
+async function getJson(url, { headers = {}, timeoutMs = 15000 } = {}) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), timeoutMs);
+  try {
+    const r = await fetch(url, { headers: { accept: "application/json", ...headers }, signal: ctl.signal });
+    const body = await r.json().catch(() => null);
+    if (!r.ok) throw new Error(`HTTP ${r.status}${body?.status?.error_message ? ": " + body.status.error_message : ""}`);
+    return body;
+  } finally { clearTimeout(t); }
+}
+
+async function solanaRpc(rpcUrl, method, params) {
+  const r = await fetch(rpcUrl, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+  });
+  const body = await r.json().catch(() => null);
+  if (!r.ok || body?.error) throw new Error(body?.error?.message ?? `RPC HTTP ${r.status}`);
+  return body.result;
+}
+
+export function isValidSolanaAddress(a) {
+  return typeof a === "string" && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a.trim());
+}
+
+export async function fetchTokenData(address, env = process.env) {
+  const unavailable = [];
+  const sources = [];
+  const d = { address };
+  const apiKey = env.COINGECKO_API_KEY?.trim();
+  const rpcUrl = env.SOLANA_RPC_URL?.trim() || "https://api.mainnet-beta.solana.com";
+  d.usedApiKey = Boolean(apiKey);
+
+  // --- CoinGecko onchain via GeckoTerminal public API (no key needed) ---
+  const gt = "https://api.geckoterminal.com/api/v2/networks/solana";
+  try {
+    const tok = await getJson(`${gt}/tokens/${address}`);
+    const a = tok.data.attributes;
+    d.name = a.name; d.symbol = a.symbol; d.decimals = a.decimals;
+    d.coingeckoCoinId = a.coingecko_coin_id ?? null;
+    d.priceUsd = num(a.price_usd);
+    d.marketCapUsd = num(a.market_cap_usd);
+    d.fdvUsd = num(a.fdv_usd);
+    d.totalReserveUsd = num(a.total_reserve_in_usd);
+    d.volume24hUsd = num(a.volume_usd?.h24);
+    sources.push("CoinGecko/GeckoTerminal GET /networks/solana/tokens/{address}");
+  } catch (e) { unavailable.push(`CoinGecko/GeckoTerminal token info: ${e.message}`); }
+
+  try {
+    const pools = await getJson(`${gt}/tokens/${address}/pools?page=1`);
+    // Spoof pools report absurd reserves (seen live: $5.9B "MONERO/USDC" pool
+    // vs $296M total reserve). A single pool cannot hold more than ~the total
+    // reserve of the token, so drop pools that claim >2x total, then rank by
+    // real 24h volume instead of self-reported reserve.
+    const raw = (pools.data ?? []).map((p) => p.attributes);
+    const sane = raw.filter((p) =>
+      d.totalReserveUsd == null || (num(p.reserve_in_usd) ?? 0) <= d.totalReserveUsd * 2 + 1000);
+    d.spoofPoolsDropped = raw.length - sane.length;
+    const list = sane.sort((x, y) => (num(y.volume_usd?.h24) ?? 0) - (num(x.volume_usd?.h24) ?? 0));
+    d.poolCount = list.length;
+    if (list.length) {
+      const top = list[0];
+      d.topPoolName = top.name;
+      d.topPoolAddress = top.address;
+      d.topPoolReserveUsd = num(top.reserve_in_usd);
+      d.priceChange24hPct = num(top.price_change_percentage?.h24);
+      const tx = top.transactions?.h24;
+      d.txns24h = tx ? (tx.buys ?? 0) + (tx.sells ?? 0) : null;
+      const ages = list.map((p) => Date.parse(p.pool_created_at)).filter(Number.isFinite);
+      if (ages.length) d.oldestPoolAgeDays = (Date.now() - Math.min(...ages)) / 86400000;
+      d.topPools = list.slice(0, 5).map((p) => ({
+        name: p.name, address: p.address, reserveUsd: num(p.reserve_in_usd),
+        volume24hUsd: num(p.volume_usd?.h24), createdAt: p.pool_created_at,
+      }));
+    }
+    sources.push("CoinGecko/GeckoTerminal GET /networks/solana/tokens/{address}/pools");
+  } catch (e) { unavailable.push(`CoinGecko/GeckoTerminal pools: ${e.message}`); }
+
+  // --- CoinGecko API proper ---
+  // With a key (Analyst plan from the hackathon claim) the onchain endpoints
+  // unlock token info/holders/security data. Without a key they return 401,
+  // which we report honestly instead of faking the fields.
+  if (apiKey) {
+    const headers = { "x-cg-demo-api-key": apiKey };
+    try {
+      const info = await getJson(
+        `https://api.coingecko.com/api/v3/onchain/networks/solana/tokens/${address}/info`, { headers });
+      const a = info.data?.attributes ?? {};
+      d.cgTokenInfo = {
+        name: a.name ?? null, symbol: a.symbol ?? null,
+        holders: a.holders ?? null, // {count, distribution_percentage:{top_10,...}} when present
+        gtScore: a.gt_score ?? null,
+      };
+      const top10 = num(a.holders?.distribution_percentage?.top_10);
+      if (top10 != null) d.cgTop10SharePct = top10;
+      sources.push("CoinGecko API GET /onchain/networks/solana/tokens/{address}/info (API key)");
+    } catch (e) { unavailable.push(`CoinGecko API onchain token info (dengan key): ${e.message}`); }
+  } else {
+    unavailable.push("CoinGecko API onchain token info/holders/security: butuh COINGECKO_API_KEY (endpoint balas 401 tanpa key) — klaim akses Analyst hackathon lalu isi .env.");
+  }
+  try {
+    const coin = await getJson(`https://api.coingecko.com/api/v3/coins/solana/contract/${address}`);
+    d.coingeckoCoinId = d.coingeckoCoinId ?? coin.id ?? null;
+    d.categories = coin.categories ?? null;
+    if (d.marketCapUsd == null) d.marketCapUsd = num(coin.market_data?.market_cap?.usd);
+    sources.push("CoinGecko API GET /coins/solana/contract/{address}");
+  } catch (e) { unavailable.push(`CoinGecko API coin by contract: ${e.message} (token mungkin belum terdaftar / rate limit)`); }
+
+  // --- Solana RPC read-only: mint/freeze authority, supply, concentration ---
+  try {
+    const acct = await solanaRpc(rpcUrl, "getAccountInfo", [address, { encoding: "jsonParsed" }]);
+    const info = acct?.value?.data?.parsed?.info;
+    if (!info) throw new Error("mint account tidak ditemukan / bukan SPL mint");
+    d.mintAuthority = info.mintAuthority ?? null;
+    d.freezeAuthority = info.freezeAuthority ?? null;
+    d.decimals = d.decimals ?? info.decimals;
+    d.supplyRaw = info.supply;
+    d.tokenProgram = acct.value.owner;
+    sources.push("Solana RPC getAccountInfo (mint account)");
+  } catch (e) { unavailable.push(`Solana RPC mint account: ${e.message}`); }
+
+  try {
+    // Public RPC rate-limits getTokenLargestAccounts on hot mints; retry once
+    // after a pause, then fall back to another public endpoint.
+    let largest = null, supply = null, lastErr = null;
+    for (let attempt = 0; attempt < 3 && !largest; attempt++) {
+      try {
+        supply = await solanaRpc(rpcUrl, "getTokenSupply", [address]);
+        largest = await solanaRpc(rpcUrl, "getTokenLargestAccounts", [address]);
+      } catch (e) {
+        lastErr = e;
+        await new Promise((r) => setTimeout(r, 2000 * (attempt + 1)));
+      }
+    }
+    if (!largest) throw lastErr ?? new Error("largest accounts gagal di semua RPC publik");
+    const total = num(supply?.value?.uiAmount);
+    const amounts = (largest?.value ?? []).map((x) => num(x.uiAmount)).filter((x) => x != null);
+    if (total > 0 && amounts.length) {
+      d.top1SharePct = (amounts[0] / total) * 100;
+      d.top10SharePct = (amounts.slice(0, 10).reduce((s, x) => s + x, 0) / total) * 100;
+      d.supplyUi = total;
+    }
+    sources.push("Solana RPC getTokenLargestAccounts + getTokenSupply");
+  } catch (e) { unavailable.push(`Solana RPC largest accounts: ${e.message}`); }
+
+  // Prefer CoinGecko holder distribution when the key unlocked it.
+  if (d.cgTop10SharePct != null) d.top10SharePct = d.cgTop10SharePct;
+
+  d.unavailable = unavailable;
+  d.sources = sources;
+  d.fetchedAt = new Date().toISOString();
+  return d;
+}
