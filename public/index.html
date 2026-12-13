@@ -96,6 +96,7 @@ async function loadRelated(name){
   }catch(e){box.innerHTML='<p class="sub">Gagal: '+e.message+'</p>'}
 }
 
+const fetchT=(u,o={})=>fetch(u,{...o,signal:AbortSignal.timeout(6000)});
 async function loadNarrative(mint,name,ctx){
   const box=document.getElementById('related');
   box.innerHTML='<p class="sub">Narik narasi "'+name+'"…</p>';
@@ -104,7 +105,7 @@ async function loadNarrative(mint,name,ctx){
     html+='<b>Kenapa lagi naik:</b> pool umur '+age(ctx.age)+', harga '+(ctx.ch>=0?'naik ':'turun ')+Math.abs(ctx.ch).toFixed(1)+'% dalam 24 jam, volume '+fmt$(ctx.vol)+' lawan reserve '+fmt$(ctx.reserve)+' ('+(ctx.vol/Math.max(ctx.reserve,1)).toFixed(1)+'x turnover).'+bs+'<br>';}
   // CoinGecko theme + description (kalau terdaftar)
   try{
-    const r=await fetch('https://api.coingecko.com/api/v3/coins/solana/contract/'+mint);
+    const r=await fetchT('https://api.coingecko.com/api/v3/coins/solana/contract/'+mint);
     if(r.ok){const d=await r.json();
       const cats=(d.categories||[]).filter(c=>!/Ecosystem|Index/.test(c));
       const desc=((d.description||{}).en||'').replace(/<[^>]+>/g,'').slice(0,400);
@@ -117,23 +118,23 @@ async function loadNarrative(mint,name,ctx){
   // Riset narasi: cari tokoh/momen di balik nama coin di Wikipedia
   try{
     const q=encodeURIComponent(name+' viral OR meme OR monkey OR cat OR dog OR AI');
-    const sr=await (await fetch('https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch='+q+'&srlimit=3&format=json&origin=*')).json();
+    const sr=await (await fetchT('https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch='+q+'&srlimit=3&format=json&origin=*')).json();
     const hits=(sr.query&&sr.query.search)||[];
     const hit=hits.find(h=>h.title.toLowerCase().includes(name.toLowerCase()));
     if(hit){
-      const sum=await (await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(hit.title))).json();
+      const sum=await (await fetchT('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(hit.title))).json();
       if(sum.extract)html+='<b>Tokoh/momen di balik nama (Wikipedia):</b> '+sum.extract.slice(0,500)+'<br>';
     }
   }catch(e){}
   // Deskripsi resmi dari metadata on-chain token (pump.fun nulis di sini)
   try{
-    const r=await fetch('https://solana-rpc.publicnode.com',{method:'POST',headers:{'content-type':'application/json'},
+    const r=await fetchT('https://solana-rpc.publicnode.com',{method:'POST',headers:{'content-type':'application/json'},
       body:JSON.stringify({jsonrpc:'2.0',id:1,method:'getAccountInfo',params:[mint,{encoding:'jsonParsed'}]})});
     const j=await r.json();
     const ext=(j.result.value.data.parsed.info.extensions||[]).find(e=>e.extension==='tokenMetadata');
     let uri=ext&&ext.state.uri;
     if(uri){uri=uri.replace('https://ipfs.io/ipfs/','https://gateway.pinata.cloud/ipfs/');
-      const m=await (await fetch(uri)).json();
+      const m=await (await fetchT(uri)).json();
       if(m.description)html+='<b>Penjelasan proyek (metadata on-chain):</b> '+m.description+'<br>';
       const ml=[['X proyek',m.twitter],['Website',m.website],['Telegram',m.telegram]].filter(x=>x[1]);
       if(ml.length)html+=ml.map(l=>'<a href="'+l[1]+'" target="_blank" style="color:#f5c542">'+l[0]+'</a>').join(' · ')+'<br>';
@@ -141,7 +142,7 @@ async function loadNarrative(mint,name,ctx){
   }catch(e){}
   // DexScreener profile: website + socials resmi yang didaftarkan proyek
   try{
-    const r=await fetch('https://api.dexscreener.com/tokens/v1/solana/'+mint);
+    const r=await fetchT('https://api.dexscreener.com/tokens/v1/solana/'+mint);
     const pairs=await r.json();const info=(pairs&&pairs[0]&&pairs[0].info)||{};
     const links=[...(info.websites||[]).map(w=>[w.label||'Website',w.url]),...(info.socials||[]).map(s=>[s.type==='twitter'?'X (Twitter)':s.type,s.url])];
     if(links.length)html+='<b>Link resmi proyek:</b> '+links.map(l=>'<a href="'+l[1]+'" target="_blank" style="color:#f5c542">'+l[0]+'</a>').join(' · ')+'<br>';
