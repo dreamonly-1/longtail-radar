@@ -21,6 +21,10 @@ footer{color:#888;font-size:13px;margin-top:24px}
 <button data-a="DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263">Contoh: BONK</button>
 </div>
 <div id="out"></div>
+<h2 style="color:#f5c542;margin-top:36px">🔥 Narasi lagi naik</h2>
+<p class="sub">Coin Solana yang lagi meledak 24 jam terakhir (CoinGecko/GeckoTerminal trending). Klik coin-nya buat lihat coin OG &amp; coin mirip namanya (mis. BONK → CATBONK) — yang biasanya ikut kecipratan narasi.</p>
+<div id="trend"><p class="sub">Narik data trending…</p></div>
+<div id="related"></div>
 <footer>Data market by CoinGecko (GeckoTerminal onchain) + Solana JSON-RPC. Alat bantu riset, bukan saran finansial.</footer>
 <script>
 const out=document.getElementById('out'),addr=document.getElementById('addr'),go=document.getElementById('go');
@@ -47,4 +51,44 @@ addr.onkeydown=e=>{if(e.key==='Enter')check(addr.value.trim())};
 document.querySelectorAll('.examples button').forEach(b=>b.onclick=()=>{addr.value=b.dataset.a;check(b.dataset.a)});
 const preset=new URLSearchParams(location.search).get('address');
 if(preset){addr.value=preset;check(preset)}
+
+const GT='https://api.geckoterminal.com/api/v2';
+const fmt$=v=>v==null?'n/a':'$'+(Math.abs(v)>=1e6?(v/1e6).toFixed(1)+'M':Math.abs(v)>=1e3?(v/1e3).toFixed(1)+'k':v.toFixed(0));
+const age=d=>{const m=(Date.now()-new Date(d))/60000;return m<60?Math.round(m)+' mnt':m<2880?(m/60).toFixed(1)+' jam':(m/1440).toFixed(1)+' hari'};
+const baseName=n=>n.split('/')[0].trim();
+const baseMint=p=>p.relationships.base_token.data.id.replace('solana_','');
+function row(p,tag){
+  const a=p.attributes,ch=Number(a.price_change_percentage.h24);
+  return `<div style="display:flex;justify-content:space-between;gap:8px;padding:10px 12px;border:1px solid #2a2a35;border-radius:10px;margin:6px 0;background:#14141b">
+   <div><b>${baseName(a.name)}</b> ${tag||''}<br><span class="sub">pool ${age(a.pool_created_at)} · reserve ${fmt$(Number(a.reserve_in_usd))} · vol ${fmt$(Number(a.volume_usd.h24))}</span></div>
+   <div style="text-align:right"><b style="color:${ch>=0?'#4ade80':'#f87171'}">${ch>=0?'+':''}${ch.toFixed(1)}%</b><br>
+   <button style="margin:4px 0 0;padding:5px 12px" onclick="document.getElementById('addr').value='${baseMint(p)}';check('${baseMint(p)}');window.scrollTo(0,0)">Cek</button></div></div>`;
+}
+async function loadTrend(){
+  try{
+    const r=await fetch(GT+'/networks/solana/trending_pools');const j=await r.json();
+    const movers=j.data.filter(p=>Number(p.attributes.reserve_in_usd)>=10000)
+      .sort((x,y)=>y.attributes.price_change_percentage.h24-x.attributes.price_change_percentage.h24).slice(0,10);
+    document.getElementById('trend').innerHTML=movers.map(p=>
+      `<div onclick="loadRelated('${baseName(p.attributes.name).replace(/'/g,'')}')" style="cursor:pointer">${row(p,'<span class=sub>· klik buat coin terkait</span>')}</div>`).join('');
+  }catch(e){document.getElementById('trend').innerHTML='<p class="sub">Gagal narik trending: '+e.message+'</p>'}
+}
+async function loadRelated(name){
+  const box=document.getElementById('related');
+  box.innerHTML='<p class="sub">Nyari coin terkait "'+name+'"…</p>';
+  try{
+    const r=await fetch(GT+'/search/pools?query='+encodeURIComponent(name)+'&network=solana');const j=await r.json();
+    const seen=new Map();
+    for(const p of j.data){const m=baseMint(p);if(!seen.has(m)||Number(p.attributes.reserve_in_usd)>Number(seen.get(m).attributes.reserve_in_usd))seen.set(m,p)}
+    const pools=[...seen.values()].filter(p=>Number(p.attributes.reserve_in_usd)>=1000);
+    const og=[...pools].sort((x,y)=>new Date(x.attributes.pool_created_at)-new Date(y.attributes.pool_created_at))[0];
+    const rest=pools.filter(p=>p!==og).sort((x,y)=>y.attributes.reserve_in_usd-x.attributes.reserve_in_usd).slice(0,9);
+    box.innerHTML='<h3 style="color:#f5c542">Coin terkait "'+name+'"</h3>'
+      +(og?row(og,'<span style="color:#f5c542">👑 OG / paling dulu launch</span>'):'')
+      +rest.map(p=>row(p)).join('')
+      +'<p class="sub">OG = pool tertua di antara nama mirip. Bukan jaminan aman — klik Cek buat due-diligence-nya dulu.</p>';
+    box.scrollIntoView({behavior:'smooth'});
+  }catch(e){box.innerHTML='<p class="sub">Gagal: '+e.message+'</p>'}
+}
+loadTrend();
 </script></body></html>
