@@ -72,7 +72,7 @@ function row(p,tag){
   return `<div style="padding:10px 12px;border:1px solid #2a2a35;border-radius:10px;margin:6px 0;background:#14141b">
    <div style="display:flex;justify-content:space-between;gap:8px">
     <div><b>${nm}</b> ${tag||''}<br><span class="sub">kolam ${age(a.pool_created_at)} · likuiditas ${fmt$(Number(a.reserve_in_usd))} · volume ${fmt$(Number(a.volume_usd.h24))}</span></div>
-    <b style="color:${ch>=0?'#4ade80':'#f87171'}">${ch>=0?'+':''}${ch.toFixed(1)}%</b></div>
+    <div style="text-align:right"><b style="color:${ch>=0?'#4ade80':'#f87171'}">${ch>=0?'+':''}${ch.toFixed(1)}%</b><br><span class="sub">skor ${Math.round(skorLedakan(a))}</span></div></div>
    <div>${btn('Cek',`document.getElementById('addr').value='${mint}';check('${mint}');window.scrollTo(0,0)`)}
    ${btn('Copy CA',`navigator.clipboard.writeText('${mint}');this.textContent='Copied ✓'`)}
    ${btn('Narasi',`loadNarrative('${mint}','${nm.replace(/'/g,'')}',JSON.parse(decodeURIComponent('${encodeURIComponent(JSON.stringify({ch,age:a.pool_created_at,reserve:Number(a.reserve_in_usd),vol:Number(a.volume_usd.h24),buys:a.transactions?.h24?.buys,sells:a.transactions?.h24?.sells,ch1h:Number(a.price_change_percentage.h1),ch6h:Number(a.price_change_percentage.h6),vol1h:Number(a.volume_usd.h1),buys1h:a.transactions?.h1?.buys,sells1h:a.transactions?.h1?.sells}))}')))`)}
@@ -84,7 +84,7 @@ async function loadTrend(){
     const movers=j.data.filter(p=>Number(p.attributes.reserve_in_usd)>=10000)
       .sort((x,y)=>skorLedakan(y.attributes)-skorLedakan(x.attributes)).slice(0,10);
     document.getElementById('trend').innerHTML=movers.map(p=>
-      row(p,'<span class="sub">skor ledakan '+Math.round(skorLedakan(p.attributes))+'</span>')).join('');
+      row(p)).join('');
   }catch(e){document.getElementById('trend').innerHTML='<p class="sub">Gagal mengambil data: '+e.message+'</p>'}
 }
 async function loadRelated(name){
