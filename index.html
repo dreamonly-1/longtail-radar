@@ -66,7 +66,7 @@ function row(p,tag){
     <b style="color:${ch>=0?'#4ade80':'#f87171'}">${ch>=0?'+':''}${ch.toFixed(1)}%</b></div>
    <div>${btn('Cek',`document.getElementById('addr').value='${mint}';check('${mint}');window.scrollTo(0,0)`)}
    ${btn('Copy CA',`navigator.clipboard.writeText('${mint}');this.textContent='Copied ✓'`)}
-   ${btn('Narasi',`loadNarrative('${mint}','${nm.replace(/'/g,'')}',JSON.parse(decodeURIComponent('${encodeURIComponent(JSON.stringify({ch,age:a.pool_created_at,reserve:Number(a.reserve_in_usd),vol:Number(a.volume_usd.h24),buys:a.transactions?.h24?.buys,sells:a.transactions?.h24?.sells}))}')))`)}
+   ${btn('Narasi',`loadNarrative('${mint}','${nm.replace(/'/g,'')}',JSON.parse(decodeURIComponent('${encodeURIComponent(JSON.stringify({ch,age:a.pool_created_at,reserve:Number(a.reserve_in_usd),vol:Number(a.volume_usd.h24),buys:a.transactions?.h24?.buys,sells:a.transactions?.h24?.sells,ch1h:Number(a.price_change_percentage.h1),ch6h:Number(a.price_change_percentage.h6),vol1h:Number(a.volume_usd.h1),buys1h:a.transactions?.h1?.buys,sells1h:a.transactions?.h1?.sells}))}')))`)}
    ${btn('Narasi yang sama',`loadRelated('${nm.replace(/'/g,'')}')`)}</div></div>`;
 }
 async function loadTrend(){
@@ -102,7 +102,9 @@ async function loadNarrative(mint,name,ctx){
   box.innerHTML='<p class="sub">Mengambil narasi "'+name+'"…</p>';
   let html='<h3 style="color:#f5c542">Narasi: '+name+'</h3><div style="padding:12px;border:1px solid #2a2a35;border-radius:10px;background:#14141b">';
   if(ctx){const bs=ctx.buys&&ctx.sells?(' Beli '+ctx.buys+' vs jual '+ctx.sells+(ctx.buys>ctx.sells?' — pembeli masih dominan.':' — penjual mulai dominan, hati-hati distribusi.')):'';
-    html+='<b>Kenapa lagi naik:</b> kolam umur '+age(ctx.age)+', harga '+(ctx.ch>=0?'naik ':'turun ')+Math.abs(ctx.ch).toFixed(1)+'% dalam 24 jam, volume '+fmt$(ctx.vol)+' lawan likuiditas '+fmt$(ctx.reserve)+' ('+(ctx.vol/Math.max(ctx.reserve,1)).toFixed(1)+'x perputaran).'+bs+'<br>';}
+    html+='<b>Kenapa lagi naik:</b> kolam umur '+age(ctx.age)+', harga '+(ctx.ch>=0?'naik ':'turun ')+Math.abs(ctx.ch).toFixed(1)+'% dalam 24 jam, volume '+fmt$(ctx.vol)+' lawan likuiditas '+fmt$(ctx.reserve)+' ('+(ctx.vol/Math.max(ctx.reserve,1)).toFixed(1)+'x perputaran).'+bs+'<br>';
+    if(ctx.ch1h!=null){const baru=Math.abs(ctx.ch1h)>Math.abs(ctx.ch)*0.5;
+      html+='<b>Kapan ramenya:</b> 1 jam terakhir '+(ctx.ch1h>=0?'+':'')+ctx.ch1h.toFixed(1)+'%, 6 jam '+(ctx.ch6h>=0?'+':'')+ctx.ch6h.toFixed(1)+'%, volume 1 jam '+fmt$(ctx.vol1h)+(ctx.buys1h?' (beli '+ctx.buys1h+' vs jual '+ctx.sells1h+')':'')+'. '+(baru?'Lonjakannya baru kejadian — biasanya ada pemicu segar: kiriman orang terkenal, berita, atau momen yang lagi viral. Cek tautan X di bawah buat lihat siapa yang ngomongin.':'Geraknya sudah jalan beberapa jam — momentum lama, bukan pemicu baru.')+'<br>';}}
   // CoinGecko theme + description (kalau terdaftar)
   try{
     const r=await fetchT('https://api.coingecko.com/api/v3/coins/solana/contract/'+mint);
