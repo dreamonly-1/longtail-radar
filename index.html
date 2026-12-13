@@ -66,25 +66,37 @@ function skorLedakan(a){
   const dasar=Math.min(ch1,200)*0.5 + Math.min(putar,50)*2 + Math.min(tx1,2000)/20;
   return ch1raw<0?dasar*0.35:dasar; // lagi turun 1 jam = distribusi, skor dipotong
 }
+
+let saringSkor=0;const skorLama={};
+const pantau=new Set(JSON.parse(localStorage.getItem('pantau')||'[]'));
+function togglePantau(m){pantau.has(m)?pantau.delete(m):pantau.add(m);localStorage.setItem('pantau',JSON.stringify([...pantau]));loadTrend()}
+async function cekSenama(nm,id){try{const r=await fetch(GT+'/search/pools?query='+encodeURIComponent(nm)+'&network=solana');const j=await r.json();
+  const n=new Set((j.data||[]).map(p=>baseMint(p))).size;const el=document.getElementById(id);
+  if(el&&n>5)el.textContent='⚠️ '+n+' koin senama';}catch(e){}}
 function row(p,tag){
   const a=p.attributes,ch=Number(a.price_change_percentage.h24),mint=baseMint(p),nm=baseName(a.name);
   const btn=(label,fn)=>`<button style="margin:4px 4px 0 0;padding:5px 10px;font-size:12px" onclick="${fn}">${label}</button>`;
   return `<div style="padding:10px 12px;border:1px solid #2a2a35;border-radius:10px;margin:6px 0;background:#14141b">
    <div style="display:flex;justify-content:space-between;gap:8px">
-    <div><b>${nm}</b> ${tag||''}<br><span class="sub">kolam ${age(a.pool_created_at)} · likuiditas ${fmt$(Number(a.reserve_in_usd))} · volume ${fmt$(Number(a.volume_usd.h24))}${a.transactions?.h1?' · beli/jual 1 jam '+a.transactions.h1.buys+'/'+a.transactions.h1.sells:''}</span></div>
+    <div><b>${nm}</b> ${tag||''} <span id="senama-${mint}" style="color:#f87171;font-size:12px"></span>${skorLama[mint]!=null&&skorLedakan(a)-skorLama[mint]>=30?' 🔥':''}<br><span class="sub">kolam ${age(a.pool_created_at)} · likuiditas ${fmt$(Number(a.reserve_in_usd))} · volume ${fmt$(Number(a.volume_usd.h24))}${a.transactions?.h1?' · beli/jual 1 jam '+a.transactions.h1.buys+'/'+a.transactions.h1.sells:''}</span></div>
     <div style="text-align:right"><b style="color:${ch>=0?'#4ade80':'#f87171'}">${ch>=0?'+':''}${ch.toFixed(1)}%</b><br><span class="sub">skor ${Math.round(skorLedakan(a))}</span></div></div>
    <div>${btn('Cek',`document.getElementById('addr').value='${mint}';check('${mint}');window.scrollTo(0,0)`)}
    ${btn('Copy CA',`navigator.clipboard.writeText('${mint}');this.textContent='Copied ✓'`)}
    ${btn('Narasi',`loadNarrative('${mint}','${nm.replace(/'/g,'')}',JSON.parse(decodeURIComponent('${encodeURIComponent(JSON.stringify({ch,age:a.pool_created_at,reserve:Number(a.reserve_in_usd),vol:Number(a.volume_usd.h24),buys:a.transactions?.h24?.buys,sells:a.transactions?.h24?.sells,ch1h:Number(a.price_change_percentage.h1),ch6h:Number(a.price_change_percentage.h6),vol1h:Number(a.volume_usd.h1),buys1h:a.transactions?.h1?.buys,sells1h:a.transactions?.h1?.sells}))}')))`)}
-   ${btn('Narasi yang sama',`loadRelated('${nm.replace(/'/g,'')}')`)}</div></div>`;
+   ${btn('Narasi yang sama',`loadRelated('${nm.replace(/'/g,'')}')`)}
+   ${btn('GMGN',`window.open('https://gmgn.ai/sol/token/${mint}','_blank')`)}
+   ${btn(pantau.has(mint)?'★ Dipantau':'☆ Pantau',`togglePantau('${mint}')`)}</div></div>`;
 }
 async function loadTrend(){
   try{
     const r=await fetch(GT+'/networks/solana/trending_pools');const j=await r.json();
-    const movers=j.data.filter(p=>Number(p.attributes.reserve_in_usd)>=10000)
+    let movers=j.data.filter(p=>Number(p.attributes.reserve_in_usd)>=10000&&skorLedakan(p.attributes)>=saringSkor)
       .sort((x,y)=>skorLedakan(y.attributes)-skorLedakan(x.attributes)).slice(0,10);
-    document.getElementById('trend').innerHTML='<p class="sub">Diperbarui '+new Date().toLocaleTimeString('id-ID')+' · otomatis tiap 60 detik</p>'+movers.map(p=>
+    movers.sort((x,y)=>(pantau.has(baseMint(y))?1:0)-(pantau.has(baseMint(x))?1:0));
+    const saring=[0,50,100].map(v=>'<button style="margin:0 4px 6px 0;padding:4px 10px;font-size:12px;opacity:'+(saringSkor===v?1:0.55)+'" onclick="saringSkor='+v+';loadTrend()">'+(v===0?'Semua':'Skor ≥'+v)+'</button>').join('');
+    document.getElementById('trend').innerHTML='<p class="sub">Diperbarui '+new Date().toLocaleTimeString('id-ID')+' · otomatis tiap 60 detik · 🔥 = skor loncat</p>'+saring+movers.map(p=>
       row(p)).join('');
+    for(const p of movers){cekSenama(baseName(p.attributes.name),'senama-'+baseMint(p));skorLama[baseMint(p)]=skorLedakan(p.attributes)}
   }catch(e){document.getElementById('trend').innerHTML='<p class="sub">Gagal mengambil data: '+e.message+'</p>'}
 }
 async function loadRelated(name){
