@@ -34,9 +34,9 @@ function factorLiquidity(d) {
     return { name: "Likuiditas (kedalaman keluar)", score: 0, max, missing: true,
       evidence: ["Total likuiditas kolam tidak tersedia dari CoinGecko/GeckoTerminal — dianggap 0 (gagal aman)."] };
   }
-  ev.push(`Total likuiditas sisi quote semua kolam: ${fmtUsd(reserve)} (CoinGecko token.total_reserve_in_usd — sisi quote saja, jadi lebih kecil dari likuiditas kolam dua sisi di bawah)`);
+  ev.push(`Total likuiditas sisi quote semua kolam: ${fmtUsd(likuiditas)} (CoinGecko token.total_reserve_in_usd — sisi quote saja, jadi lebih kecil dari likuiditas kolam dua sisi di bawah)`);
   if (d.topPoolReserveUsd != null)
-    ev.push(`Kolam terbesar: ${d.topPoolName ?? "?"} likuiditas ${fmtUsd(d.topPoolReserveUsd)} (GeckoTerminal pools)`);
+    ev.push(`Kolam terbesar: ${d.topPoolName ?? "?"} likuiditas ${fmtUsd(d.topPoolReserveUsd)} (GeckoTerminal)`);
   // Absolute depth tiers: below $5k you cannot exit a meaningful position;
   // above $1M slippage stops being the main risk for retail size.
   let score =
@@ -48,7 +48,7 @@ function factorLiquidity(d) {
   // Depth relative to market cap: thin float vs valuation = easy to move.
   if (d.marketCapUsd && d.marketCapUsd > 0) {
     const ratio = (likuiditas / d.marketCapUsd) * 100;
-    ev.push(`Likuiditas / kapitalisasi pasar: ${fmtPct(ratio)} (likuiditas ${fmtUsd(reserve)} vs mcap ${fmtUsd(d.marketCapUsd)})`);
+    ev.push(`Likuiditas / kapitalisasi pasar: ${fmtPct(ratio)} (likuiditas ${fmtUsd(likuiditas)} vs kapitalisasi ${fmtUsd(d.marketCapUsd)})`);
     score += ratio >= 10 ? 7 : ratio >= 5 ? 5 : ratio >= 2 ? 3 : ratio >= 0.5 ? 1 : 0;
   } else {
     ev.push("Kapitalisasi pasar tidak tersedia — rasio likuiditas/kapitalisasi tidak dinilai.");
