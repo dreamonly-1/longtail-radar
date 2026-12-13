@@ -18,14 +18,20 @@ async function getJson(url, { headers = {}, timeoutMs = 15000 } = {}) {
   } finally { clearTimeout(t); }
 }
 
-async function solanaRpc(rpcUrl, method, params) {
-  const r = await fetch(rpcUrl, {
-    method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-  });
-  const body = await r.json().catch(() => null);
-  if (!r.ok || body?.error) throw new Error(body?.error?.message ?? `RPC HTTP ${r.status}`);
-  return body.result;
+async function solanaRpc(rpcUrls, method, params) {
+  let lastErr;
+  for (const rpcUrl of [].concat(rpcUrls)) {
+    try {
+      const r = await fetch(rpcUrl, {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+      });
+      const body = await r.json().catch(() => null);
+      if (!r.ok || body?.error) throw new Error(body?.error?.message ?? `RPC HTTP ${r.status}`);
+      return body.result;
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr;
 }
 
 export function isValidSolanaAddress(a) {
@@ -37,7 +43,11 @@ export async function fetchTokenData(address, env = process.env) {
   const sources = [];
   const d = { address };
   const apiKey = env.COINGECKO_API_KEY?.trim();
-  const rpcUrl = env.SOLANA_RPC_URL?.trim() || "https://api.mainnet-beta.solana.com";
+  // PublicNode first: api.mainnet-beta.solana.com 403s browser-origin calls,
+  // which would zero the authority factor in the live demo (verified 13 Dec 2026).
+  const rpcUrl = env.SOLANA_RPC_URL?.trim()
+    ? [env.SOLANA_RPC_URL.trim()]
+    : ["https://solana-rpc.publicnode.com", "https://api.mainnet-beta.solana.com"];
   d.usedApiKey = Boolean(apiKey);
 
   // --- CoinGecko onchain via GeckoTerminal public API (no key needed) ---
