@@ -57,6 +57,14 @@ const fmt$=v=>v==null?'n/a':'$'+(Math.abs(v)>=1e6?(v/1e6).toFixed(1)+'M':Math.ab
 const age=d=>{const m=(Date.now()-new Date(d))/60000;return m<60?Math.round(m)+' mnt':m<2880?(m/60).toFixed(1)+' jam':(m/1440).toFixed(1)+' hari'};
 const baseName=n=>n.split('/')[0].trim();
 const baseMint=p=>p.relationships.base_token.data.id.replace('solana_','');
+
+// Skor ledakan: kenaikan 1 jam (pemicu segar) + perputaran volume/likuiditas + transaksi 1 jam
+function skorLedakan(a){
+  const ch1=Math.max(0,Number(a.price_change_percentage.h1)||0);
+  const putar=(Number(a.volume_usd.h24)||0)/Math.max(Number(a.reserve_in_usd)||1,1);
+  const tx1=(a.transactions?.h1?.buys||0)+(a.transactions?.h1?.sells||0);
+  return Math.min(ch1,200)*0.5 + Math.min(putar,50)*2 + Math.min(tx1,2000)/20;
+}
 function row(p,tag){
   const a=p.attributes,ch=Number(a.price_change_percentage.h24),mint=baseMint(p),nm=baseName(a.name);
   const btn=(label,fn)=>`<button style="margin:4px 4px 0 0;padding:5px 10px;font-size:12px" onclick="${fn}">${label}</button>`;
@@ -73,9 +81,9 @@ async function loadTrend(){
   try{
     const r=await fetch(GT+'/networks/solana/trending_pools');const j=await r.json();
     const movers=j.data.filter(p=>Number(p.attributes.reserve_in_usd)>=10000)
-      .sort((x,y)=>y.attributes.price_change_percentage.h24-x.attributes.price_change_percentage.h24).slice(0,10);
+      .sort((x,y)=>skorLedakan(y.attributes)-skorLedakan(x.attributes)).slice(0,10);
     document.getElementById('trend').innerHTML=movers.map(p=>
-      row(p)).join('');
+      row(p,'<span class="sub">skor ledakan '+Math.round(skorLedakan(p.attributes))+'</span>')).join('');
   }catch(e){document.getElementById('trend').innerHTML='<p class="sub">Gagal mengambil data: '+e.message+'</p>'}
 }
 async function loadRelated(name){
