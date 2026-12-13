@@ -91,7 +91,7 @@ async function loadRelated(name){
     box.innerHTML='<h3 style="color:#f5c542">Koin terkait "'+name+'"</h3>'
       +(og?row(og,'<span style="color:#f5c542">👑 OG / paling dulu terbit</span>'):'')
       +rest.map(p=>row(p)).join('')
-      +'<p class="sub">OG = pool tertua di antara nama mirip. Bukan jaminan aman — klik Cek buat pemeriksaannya dulu.</p>';
+      +'<p class="sub">OG = kolam tertua di antara nama mirip. Bukan jaminan aman — klik Cek buat pemeriksaannya dulu.</p>';
     box.scrollIntoView({behavior:'smooth'});
   }catch(e){box.innerHTML='<p class="sub">Gagal: '+e.message+'</p>'}
 }

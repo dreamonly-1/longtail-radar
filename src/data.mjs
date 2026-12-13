@@ -69,7 +69,7 @@ export async function fetchTokenData(address, env = process.env) {
     const pools = await getJson(`${gt}/tokens/${address}/pools?page=1`);
     // Spoof pools report absurd reserves (seen live: $5.9B "MONERO/USDC" pool
     // vs $296M total reserve). A single pool cannot hold more than ~the total
-    // reserve of the token, so drop pools that claim >2x total, then rank by
+    // likuiditas of the token, so drop pools that claim >2x total, then rank by
     // real 24h volume instead of self-reported reserve.
     const raw = (pools.data ?? []).map((p) => p.attributes);
     const sane = raw.filter((p) =>
@@ -116,7 +116,7 @@ export async function fetchTokenData(address, env = process.env) {
       sources.push("CoinGecko API GET /onchain/networks/solana/tokens/{address}/info (API key)");
     } catch (e) { unavailable.push(`CoinGecko API onchain token info (dengan key): ${e.message}`); }
   } else {
-    unavailable.push("CoinGecko API onchain token info/holders/security: butuh COINGECKO_API_KEY (endpoint balas 401 tanpa key) — opsional, isi COINGECKO_API_KEY di .env untuk mengaktifkannya.");
+    unavailable.push("CoinGecko API onchain token info/holders/security: butuh COINGECKO_API_KEY (endpoint membalas 401 tanpa kunci) — opsional, isi COINGECKO_API_KEY di .env untuk mengaktifkannya.");
   }
   try {
     const coin = await getJson(`https://api.coingecko.com/api/v3/coins/solana/contract/${address}`);
@@ -126,7 +126,7 @@ export async function fetchTokenData(address, env = process.env) {
     sources.push("CoinGecko API GET /coins/solana/contract/{address}");
   } catch (e) { unavailable.push(`CoinGecko API coin by contract: ${e.message} (token mungkin belum terdaftar / rate limit)`); }
 
-  // --- Solana RPC read-only: mint/freeze authority, supply, concentration ---
+  // --- Solana RPC read-only: mint/freeze authority, pasokan, concentration ---
   try {
     const acct = await solanaRpc(rpcUrl, "getAccountInfo", [address, { encoding: "jsonParsed" }]);
     const info = acct?.value?.data?.parsed?.info;
@@ -142,10 +142,10 @@ export async function fetchTokenData(address, env = process.env) {
   try {
     // Public RPC rate-limits getTokenLargestAccounts on hot mints; retry once
     // after a pause, then fall back to another public endpoint.
-    let largest = null, supply = null, lastErr = null;
+    let largest = null, pasokan = null, lastErr = null;
     for (let attempt = 0; attempt < 3 && !largest; attempt++) {
       try {
-        supply = await solanaRpc(rpcUrl, "getTokenSupply", [address]);
+        pasokan = await solanaRpc(rpcUrl, "getTokenSupply", [address]);
         largest = await solanaRpc(rpcUrl, "getTokenLargestAccounts", [address]);
       } catch (e) {
         lastErr = e;

@@ -19,10 +19,10 @@ export function buildMemo(d, s) {
   lines.push(`💰 MC ${fmtUsd(d.marketCapUsd ?? d.fdvUsd)}${d.marketCapUsd == null && d.fdvUsd != null ? " (FDV)" : ""} · 💧 Likuiditas ${fmtUsd(d.totalReserveUsd)}`);
   lines.push(`📊 Volume 24 jam ${fmtUsd(d.volume24hUsd)} · 🟢 Beli ${d.buys24h ?? "n/a"} | 🔴 Jual ${d.sells24h ?? "n/a"}`);
   if (d.top10SharePct != null) lines.push(`🏆 10 pemegang terbesar ${fmtPct(d.top10SharePct)}`);
-  else lines.push(`🏆 Pemegang: data tidak tersedia (dinilai 0, fail-closed)`);
+  else lines.push(`🏆 Pemegang: data tidak tersedia (dinilai 0, gagal aman)`);
   for (const k of s.killFlags) lines.push(`⛔ ${k}`);
   if (s.missingCritical && s.verdict !== "BAHAYA")
-    lines.push(`⚠️ Data kritis belum lengkap — verdict mentok WASPADA, tidak pernah diasumsikan aman.`);
+    lines.push(`⚠️ Data kritis belum lengkap — vonis mentok WASPADA, tidak pernah diasumsikan aman.`);
   lines.push(`CA: ${d.address}`);
   lines.push("");
   lines.push(`--- detail ---`);
@@ -39,7 +39,7 @@ export function buildMemo(d, s) {
     for (const p of d.topPools)
       lines.push(`- ${p.name} · likuiditas ${fmtUsd(p.reserveUsd)} · volume 24 jam ${fmtUsd(p.volume24hUsd)} · dibuat ${p.createdAt} · ${p.address}`);
     if (d.spoofPoolsDropped > 0)
-      lines.push(`- ⚠️ ${d.spoofPoolsDropped} pool dibuang: likuiditas diklaim >2x total likuiditas token (indikasi spoof).`);
+      lines.push(`- ⚠️ ${d.spoofPoolsDropped} kolam dibuang: likuiditas diklaim >2x total likuiditas token (indikasi palsu).`);
   }
   if (d.unavailable?.length) {
     lines.push("");
@@ -48,6 +48,6 @@ export function buildMemo(d, s) {
   }
   lines.push("");
   lines.push(`Sumber: ${d.sources.join(" · ")}`);
-  lines.push(`Data pasar oleh CoinGecko. Alat bantu riset, bukan saran finansial. DYOR.`);
+  lines.push(`Data pasar oleh CoinGecko. Alat bantu riset, bukan saran finansial. Riset sendiri dulu.`);
   return lines.join("\n");
 }
