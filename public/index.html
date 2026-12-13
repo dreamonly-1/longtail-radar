@@ -113,6 +113,18 @@ async function loadNarrative(mint,name,ctx){
     }
   }catch(e){}
 
+
+  // Riset narasi: cari tokoh/momen di balik nama coin di Wikipedia
+  try{
+    const q=encodeURIComponent(name+' viral OR meme OR monkey OR cat OR dog OR AI');
+    const sr=await (await fetch('https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch='+q+'&srlimit=3&format=json&origin=*')).json();
+    const hits=(sr.query&&sr.query.search)||[];
+    const hit=hits.find(h=>h.title.toLowerCase().includes(name.toLowerCase()));
+    if(hit){
+      const sum=await (await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(hit.title))).json();
+      if(sum.extract)html+='<b>Tokoh/momen di balik nama (Wikipedia):</b> '+sum.extract.slice(0,500)+'<br>';
+    }
+  }catch(e){}
   // Deskripsi resmi dari metadata on-chain token (pump.fun nulis di sini)
   try{
     const r=await fetch('https://solana-rpc.publicnode.com',{method:'POST',headers:{'content-type':'application/json'},
