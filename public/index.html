@@ -102,7 +102,7 @@ async function loadNarrative(mint,name,ctx){
   box.innerHTML='<p class="sub">Mengambil narasi "'+name+'"…</p>';
   let html='<h3 style="color:#f5c542">Narasi: '+name+'</h3><div style="padding:12px;border:1px solid #2a2a35;border-radius:10px;background:#14141b">';
   if(ctx){const bs=ctx.buys&&ctx.sells?(' Beli '+ctx.buys+' vs jual '+ctx.sells+(ctx.buys>ctx.sells?' — pembeli masih dominan.':' — penjual mulai dominan, hati-hati distribusi.')):'';
-    html+='<b>Kenapa lagi naik:</b> pool umur '+age(ctx.age)+', harga '+(ctx.ch>=0?'naik ':'turun ')+Math.abs(ctx.ch).toFixed(1)+'% dalam 24 jam, volume '+fmt$(ctx.vol)+' lawan reserve '+fmt$(ctx.reserve)+' ('+(ctx.vol/Math.max(ctx.reserve,1)).toFixed(1)+'x perputaran).'+bs+'<br>';}
+    html+='<b>Kenapa lagi naik:</b> kolam umur '+age(ctx.age)+', harga '+(ctx.ch>=0?'naik ':'turun ')+Math.abs(ctx.ch).toFixed(1)+'% dalam 24 jam, volume '+fmt$(ctx.vol)+' lawan likuiditas '+fmt$(ctx.reserve)+' ('+(ctx.vol/Math.max(ctx.reserve,1)).toFixed(1)+'x perputaran).'+bs+'<br>';}
   // CoinGecko theme + description (kalau terdaftar)
   try{
     const r=await fetchT('https://api.coingecko.com/api/v3/coins/solana/contract/'+mint);
@@ -152,6 +152,13 @@ async function loadNarrative(mint,name,ctx){
     const links=[...(info.websites||[]).map(w=>[w.label||'Situs',w.url]),...(info.socials||[]).map(s=>[s.type==='twitter'?'X (Twitter)':s.type,s.url])];
     if(links.length)html+='<b>Tautan resmi proyek:</b> '+links.map(l=>'<a href="'+l[1]+'" target="_blank" style="color:#f5c542">'+l[0]+'</a>').join(' · ')+'<br>';
     else html+='<span class="sub">Proyek belum mendaftarkan situs/media sosial resmi di DexScreener.</span><br>';
+  }catch(e){}
+
+  // Cadangan narasi: hitung koin senama (tanda narasi lagi direbutkan)
+  try{
+    const r=await fetchT(GT+'/search/pools?query='+encodeURIComponent(name)+'&network=solana');
+    const j=await r.json();const mints=new Set((j.data||[]).map(p=>baseMint(p)));
+    if(mints.size>1)html+='<b>Rebutan narasi:</b> ada '+mints.size+' koin senama "'+name+'" di Solana — yang asli biasanya yang kolamnya paling tua/likuiditasnya paling besar, sisanya peniru. Cek tombol "Narasi yang sama".<br>';
   }catch(e){}
   html+='<b>Cari momennya di X:</b> <a href="https://x.com/search?q='+encodeURIComponent('$'+name)+'&src=typed_query&f=live" target="_blank" style="color:#f5c542">kiriman terbaru $'+name+'</a> · <a href="https://x.com/search?q='+encodeURIComponent(mint)+'&src=typed_query&f=live" target="_blank" style="color:#f5c542">kiriman berisi CA</a>';
   html+='<br><span class="sub">Narasi koin launchpad biasanya lahir dari momen di X — tautan di atas langsung ke kiriman terbarunya.</span></div>';
