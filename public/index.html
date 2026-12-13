@@ -71,7 +71,7 @@ function row(p,tag){
   const btn=(label,fn)=>`<button style="margin:4px 4px 0 0;padding:5px 10px;font-size:12px" onclick="${fn}">${label}</button>`;
   return `<div style="padding:10px 12px;border:1px solid #2a2a35;border-radius:10px;margin:6px 0;background:#14141b">
    <div style="display:flex;justify-content:space-between;gap:8px">
-    <div><b>${nm}</b> ${tag||''}<br><span class="sub">kolam ${age(a.pool_created_at)} · likuiditas ${fmt$(Number(a.reserve_in_usd))} · volume ${fmt$(Number(a.volume_usd.h24))}</span></div>
+    <div><b>${nm}</b> ${tag||''}<br><span class="sub">kolam ${age(a.pool_created_at)} · likuiditas ${fmt$(Number(a.reserve_in_usd))} · volume ${fmt$(Number(a.volume_usd.h24))}${a.transactions?.h1?' · beli/jual 1 jam '+a.transactions.h1.buys+'/'+a.transactions.h1.sells:''}</span></div>
     <div style="text-align:right"><b style="color:${ch>=0?'#4ade80':'#f87171'}">${ch>=0?'+':''}${ch.toFixed(1)}%</b><br><span class="sub">skor ${Math.round(skorLedakan(a))}</span></div></div>
    <div>${btn('Cek',`document.getElementById('addr').value='${mint}';check('${mint}');window.scrollTo(0,0)`)}
    ${btn('Copy CA',`navigator.clipboard.writeText('${mint}');this.textContent='Copied ✓'`)}
@@ -83,7 +83,7 @@ async function loadTrend(){
     const r=await fetch(GT+'/networks/solana/trending_pools');const j=await r.json();
     const movers=j.data.filter(p=>Number(p.attributes.reserve_in_usd)>=10000)
       .sort((x,y)=>skorLedakan(y.attributes)-skorLedakan(x.attributes)).slice(0,10);
-    document.getElementById('trend').innerHTML=movers.map(p=>
+    document.getElementById('trend').innerHTML='<p class="sub">Diperbarui '+new Date().toLocaleTimeString('id-ID')+' · otomatis tiap 60 detik</p>'+movers.map(p=>
       row(p)).join('');
   }catch(e){document.getElementById('trend').innerHTML='<p class="sub">Gagal mengambil data: '+e.message+'</p>'}
 }
@@ -176,5 +176,5 @@ async function loadNarrative(mint,name,ctx){
   box.innerHTML=html;
   box.scrollIntoView({behavior:'smooth'});
 }
-loadTrend();
+loadTrend();setInterval(loadTrend,60000);
 </script></body></html>
