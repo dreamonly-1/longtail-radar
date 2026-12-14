@@ -90,17 +90,33 @@ function row(p,tag){
    ${btn('GMGN',`window.open('https://gmgn.ai/sol/token/${mint}','_blank')`)}
    ${btn(pantau.has(mint)?'★ Dipantau':'☆ Pantau',`togglePantau('${mint}')`)}</div></div>`;
 }
+
+// Cadangan DexScreener kalau GeckoTerminal lagi menolak (jatah gratisnya kecil).
+function dexKePool(pr){const tx=pr.txns||{};return{attributes:{name:pr.baseToken.symbol+' / '+(pr.quoteToken?.symbol||'SOL'),
+ price_change_percentage:{m15:pr.priceChange?.m15??0,h1:pr.priceChange?.h1??0,h6:pr.priceChange?.h6??0,h24:pr.priceChange?.h24??0},
+ reserve_in_usd:pr.liquidity?.usd??0,volume_usd:{h1:pr.volume?.h1??0,h24:pr.volume?.h24??0},
+ transactions:{h1:{buys:tx.h1?.buys??0,sells:tx.h1?.sells??0,buyers:tx.h1?.buyers??null,sellers:tx.h1?.sellers??null},
+ h24:{buys:tx.h24?.buys??0,sells:tx.h24?.sells??0}},
+ pool_created_at:pr.pairCreatedAt?new Date(pr.pairCreatedAt).toISOString():new Date().toISOString()},
+ relationships:{base_token:{data:{id:'solana_'+pr.baseToken.address}}}}}
+async function trenDex(){const r=await fetch('https://api.dexscreener.com/token-profiles/latest/v1');const prof=await r.json();
+ const addrs=[...new Set(prof.filter(x=>x.chainId==='solana').map(x=>x.tokenAddress))].slice(0,30);
+ if(!addrs.length)return null;
+ const r2=await fetch('https://api.dexscreener.com/tokens/v1/solana/'+addrs.join(','));const pairs=await r2.json();
+ const seen=new Map();for(const pr of pairs||[]){const m=pr.baseToken.address;
+  if(!seen.has(m)||(pr.liquidity?.usd||0)>(seen.get(m).liquidity?.usd||0))seen.set(m,pr)}
+ return{data:[...seen.values()].map(dexKePool)}}
 async function loadTrend(){
   try{
     let j=null;for(let i=0;i<3;i++){try{const r=await fetch(GT+'/networks/solana/trending_pools');if(r.ok){j=await r.json();break}}catch(e){}await new Promise(s=>setTimeout(s,1500*(i+1)))}
-    if(!j)throw new Error('API lagi sibuk, coba tombol muat ulang');
+    if(!j){try{j=await trenDex()}catch(e){}}if(!j)throw new Error('dua API lagi sibuk, coba tombol muat ulang');
     let movers=j.data.filter(p=>Number(p.attributes.reserve_in_usd)>=10000&&nilaiRadar(p.attributes).entry>=saringSkor)
       .sort((x,y)=>nilaiRadar(y.attributes).urut-nilaiRadar(x.attributes).urut).slice(0,10);
     movers.sort((x,y)=>(pantau.has(baseMint(y))?1:0)-(pantau.has(baseMint(x))?1:0));
     const saring=[0,55,70].map(v=>'<button style="margin:0 4px 6px 0;padding:4px 10px;font-size:12px;opacity:'+(saringSkor===v?1:0.55)+'" onclick="setSaringSkor('+v+')">'+(v===0?'Semua':'Entry ≥'+v)+'</button>').join('');
-    document.getElementById('trend').innerHTML='<p class="sub">Diperbarui '+new Date().toLocaleTimeString('id-ID')+' · otomatis tiap 60 detik · 🔥 = skor ramai loncat · urut gabungan ramai + entry</p>'+saring+movers.map(p=>
+    document.getElementById('trend').innerHTML='<p class="sub">Diperbarui '+new Date().toLocaleTimeString('id-ID')+' · otomatis tiap 2 menit · 🔥 = skor ramai loncat · urut gabungan ramai + entry</p>'+saring+movers.map(p=>
       row(p)).join('');
-    for(const p of movers){cekSenama(baseName(p.attributes.name),'senama-'+baseMint(p));skorLama[baseMint(p)]=nilaiRadar(p.attributes).ramai}
+    movers.forEach((p,i)=>{setTimeout(()=>cekSenama(baseName(p.attributes.name),'senama-'+baseMint(p)),i*900);skorLama[baseMint(p)]=nilaiRadar(p.attributes).ramai})
   }catch(e){const box=document.getElementById('trend');if(!box.querySelector('button'))box.innerHTML='<p class="sub">Gagal mengambil data: '+e.message+'</p>'}
 }
 
@@ -218,5 +234,5 @@ async function loadNarrative(mint,name,ctx){
 }
 function setSaringSkor(v){saringSkor=v;loadTrend()}
 Object.assign(window,{check,loadTrend,loadRelated,loadNarrative,togglePantau,setSaringSkor});
-loadTrend();setInterval(loadTrend,60000);
+loadTrend();setInterval(loadTrend,120000);
 </script><button onclick="loadTrend()" title="Muat ulang" style="position:fixed;right:16px;bottom:16px;z-index:99;width:52px;height:52px;border-radius:50%;font-size:22px;padding:0;box-shadow:0 4px 14px rgba(0,0,0,.5)">⟳</button></body></html>
