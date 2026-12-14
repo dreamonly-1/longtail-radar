@@ -21,10 +21,15 @@ Read-only by design: no wallet connection, no signing, no spending.
 
 ## Narrative radar
 
-The demo also lists Solana's biggest 24h movers (CoinGecko/GeckoTerminal
-trending pools, reserve >= $10k). Clicking a pumping coin shows related
-coins by name — the oldest pool marked as the OG — so narrative spillover
-candidates (e.g. BONK -> CATBONK) can be due-diligenced in one click.
+The demo also runs a fresh narrative radar over CoinGecko/GeckoTerminal
+trending pools (reserve >= $10k). Each row separates **Skor Ramai** (fresh
+attention: 15m/1h momentum, 1h volume/liquidity, trader breadth) from
+**Skor Entry** (whether entering now still makes sense after 24h extension,
+churn, liquidity, and distribution penalties), with a stage badge such as
+`Awal — pantau`, `Panas — tunggu pullback`, `Extended — jangan kejar`, or
+`Distribusi — hindari`. Ranking blends both scores so yesterday's churn does
+not stay on top. Related-coin search covers the same name and the same
+narrative theme (for example planets), with the oldest pool marked as OG.
 
 ## Live demo
 
@@ -127,7 +132,8 @@ risk, with an explanatory note in the memo.
 server.mjs          zero-dependency web UI + /api/check JSON endpoint
 public/index.html   one-page UI (input address -> verdict + memo)
 src/data.mjs        CoinGecko/GeckoTerminal + Solana RPC data layer
-src/scoring.mjs     risk model (documented above)
+src/scoring.mjs     token risk model (documented above)
+src/radar-score.mjs fresh-attention + entry-stage radar scoring
 src/memo.mjs        memo renderer, every figure sourced
 src/check.mjs       CLI entry point
 test/               offline scoring unit tests
