@@ -120,14 +120,15 @@ async function loadRelated(name){
   try{
     const tema=temaDari(name);
     const kataCari=[name,...(tema?tema.kata.filter(k=>k!==name.toLowerCase()).slice(0,6):[])];
-    const hasil=await Promise.all(kataCari.map(async k=>{try{const r=await fetch(GT+'/search/pools?query='+encodeURIComponent(k)+'&network=solana');const j=await r.json();return j.data||[]}catch(e){return[]}}));
+    const hasil=[];
+    for(const k of kataCari){for(let i=0;i<3;i++){try{const r=await fetch(GT+'/search/pools?query='+encodeURIComponent(k)+'&network=solana');if(r.ok){const j=await r.json();hasil.push(j.data||[]);break}}catch(e){}await new Promise(s=>setTimeout(s,1200*(i+1)))}await new Promise(s=>setTimeout(s,350))}
     const seen=new Map();
     for(const p of hasil.flat()){const m=baseMint(p);if(!seen.has(m)||Number(p.attributes.reserve_in_usd)>Number(seen.get(m).attributes.reserve_in_usd))seen.set(m,p)}
     const pools=[...seen.values()].filter(p=>Number(p.attributes.reserve_in_usd)>=1000);
     const og=[...pools].sort((x,y)=>new Date(x.attributes.pool_created_at)-new Date(y.attributes.pool_created_at))[0];
     const rest=pools.filter(p=>p!==og).sort((x,y)=>skorLedakan(y.attributes)-skorLedakan(x.attributes)).slice(0,9);
     box.innerHTML='<h3 style="color:#f5c542">Koin terkait "'+name+'"'+(tema?' · tema '+tema.nama:'')+'</h3>'
-      +(og?row(og,'<span style="color:#f5c542">👑 OG / paling dulu terbit</span>'):'')
+      +(og?row(og,'<span style="color:#f5c542">👑 OG / paling dulu terbit</span>'):'<p class="sub">Belum ketemu koin terkait — API lagi sibuk, pencet lagi tombolnya.</p>')
       +rest.map(p=>row(p)).join('')
       +'<p class="sub">OG = kolam tertua di antara nama mirip. Bukan jaminan aman — klik Cek buat pemeriksaannya dulu.</p>';
     box.scrollIntoView({behavior:'smooth'});
