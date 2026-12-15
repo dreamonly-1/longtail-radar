@@ -170,6 +170,13 @@ async function loadNarrative(mint,name,ctx){
     if(ctx.tahap)html+='<b>Tahap radar:</b> '+ctx.tahap+' · skor ramai '+ctx.ramai+' · skor entry '+ctx.entry+(ctx.alasan&&ctx.alasan.length?'. '+ctx.alasan.join(' · '):'')+(ctx.peringatan&&ctx.peringatan.length?'. <span style="color:#f87171">Peringatan: '+ctx.peringatan.join(' · ')+'</span>':'')+'<br>';
     if(ctx.ch1h!=null){const baru=Math.abs(ctx.ch1h)>Math.abs(ctx.ch)*0.5;
       html+='<b>Kapan ramenya:</b> 1 jam terakhir '+(ctx.ch1h>=0?'+':'')+ctx.ch1h.toFixed(1)+'%, 6 jam '+(ctx.ch6h>=0?'+':'')+ctx.ch6h.toFixed(1)+'%, volume 1 jam '+fmt$(ctx.vol1h)+(ctx.buys1h?' (beli '+ctx.buys1h+' vs jual '+ctx.sells1h+')':'')+'. '+(baru?'Lonjakannya baru kejadian — biasanya ada pemicu segar: kiriman orang terkenal, berita, atau momen yang lagi viral. Cek tautan X di bawah buat lihat siapa yang ngomongin.':'Geraknya sudah jalan beberapa jam — momentum lama, bukan pemicu baru.')+'<br>';}}
+  // Kata X (via Grok, diperbarui berkala oleh asisten)
+  try{
+    const rx=await fetchT('data/narasi-x.json');const jx=await rx.json();
+    const kx=jx.koin&&jx.koin[name];
+    if(kx&&kx.ringkasan){html+='<b>Kata X:</b> '+kx.ringkasan+'<br>';
+      for(const p of kx.post||[])html+='· <a href="'+p.url+'" target="_blank" rel="noopener">'+p.akun+'</a> ('+p.waktu+'): '+p.isi+'<br>';}
+  }catch(e){}
   // CoinGecko theme + description (kalau terdaftar)
   try{
     const r=await fetchT('https://api.coingecko.com/api/v3/coins/solana/contract/'+mint);

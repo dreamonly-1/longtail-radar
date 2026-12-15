@@ -1,0 +1,13 @@
+file 'scene0.png'
+duration 14.420
+file 'scene1.png'
+duration 14.420
+file 'scene2.png'
+duration 14.420
+file 'scene3.png'
+duration 14.420
+file 'scene4.png'
+duration 14.420
+file 'scene5.png'
+duration 14.420
+file 'scene5.png'
