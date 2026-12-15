@@ -22,6 +22,9 @@ footer{color:#888;font-size:13px;margin-top:24px}
 <button data-a="DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263">Contoh: BONK</button>
 </div>
 <div id="out"></div>
+<h2 style="color:#f5c542;margin-top:36px">🐦 Tweet viral 200 ribu+ views</h2>
+<p class="sub">Tweet crypto paling banyak dilihat 48 jam terakhir (X Search via Grok), plus koin yang berhubungan dengan narasinya. Diperbarui berkala.</p>
+<div id="viral"><p class="sub">Mengambil tweet viral…</p></div>
 <h2 style="color:#f5c542;margin-top:36px">🔥 Narasi lagi naik</h2>
 <p class="sub">Radar narasi segar dari CoinGecko/GeckoTerminal trending. <b>Skor Ramai</b> = perhatian baru lagi datang; <b>Skor Entry</b> = masih masuk akal dimasuki sekarang atau sudah extended/distribusi. Urutan menggabungkan keduanya, jadi koin ramai kemarin tidak otomatis di atas.</p>
 <div id="trend"><p class="sub">Mengambil data koin yang lagi naik…</p></div>
@@ -242,4 +245,31 @@ async function loadNarrative(mint,name,ctx){
 function setSaringSkor(v){saringSkor=v;loadTrend()}
 Object.assign(window,{check,loadTrend,loadRelated,loadNarrative,togglePantau,setSaringSkor});
 loadTrend();setInterval(loadTrend,120000);
+async function loadViral(){
+  const box=document.getElementById('viral');if(!box)return;
+  try{
+    const r=await fetch('data/tweet-viral.json');const j=await r.json();
+    let html='<p class="sub">Diperbarui '+new Date(j.diperbarui).toLocaleString('id-ID')+'</p>';
+    for(const t of j.tweet||[]){
+      html+='<div style="padding:10px 12px;border:1px solid #2a2a35;border-radius:10px;margin:6px 0;background:#14141b">'
+        +'<b><a href="'+t.url+'" target="_blank" rel="noopener">'+t.akun+'</a></b> <span class="sub">'+t.waktu+' · '+Math.round(t.views/1000)+' ribu views</span><br>'+t.isi
+        +'<div id="viral-'+t.kata[0]+'"><span class="sub">mencari koin terkait…</span></div></div>';
+    }
+    box.innerHTML=html;
+    for(const t of j.tweet||[]){
+      const el=document.getElementById('viral-'+t.kata[0]);if(!el)continue;
+      try{
+        const rr=await fetch(GT+'/search/pools?query='+encodeURIComponent(t.kata[0])+'&network=solana');const jj=await rr.json();
+        const seen=new Map();
+        for(const p of jj.data||[]){const m=baseMint(p);if(!seen.has(m)||Number(p.attributes.reserve_in_usd)>Number(seen.get(m).attributes.reserve_in_usd))seen.set(m,p)}
+        const pools=[...seen.values()].filter(p=>Number(p.attributes.reserve_in_usd)>=1000)
+          .sort((x,y)=>nilaiRadar(y.attributes).ramai-nilaiRadar(x.attributes).ramai).slice(0,3);
+        el.innerHTML=pools.length?pools.map(p=>row(p)).join(''):'<span class="sub">belum ada koin terkait berlikuiditas cukup</span>';
+      }catch(e){el.innerHTML='<span class="sub">koin terkait gagal diambil</span>'}
+      await new Promise(s=>setTimeout(s,900));
+    }
+  }catch(e){box.innerHTML='<p class="sub">Tweet viral belum tersedia.</p>'}
+}
+loadViral();
+
 </script><button onclick="loadTrend()" title="Muat ulang" style="position:fixed;right:16px;bottom:16px;z-index:99;width:52px;height:52px;border-radius:50%;font-size:22px;padding:0;box-shadow:0 4px 14px rgba(0,0,0,.5)">⟳</button></body></html>
