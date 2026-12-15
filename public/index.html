@@ -259,13 +259,25 @@ async function loadViral(){
     for(const t of j.tweet||[]){
       const el=document.getElementById('viral-'+t.kata[0]);if(!el)continue;
       try{
-        const rr=await fetch(GT+'/search/pools?query='+encodeURIComponent(t.kata[0])+'&network=solana');const jj=await rr.json();
-        const seen=new Map();
-        for(const p of jj.data||[]){const m=baseMint(p);if(!seen.has(m)||Number(p.attributes.reserve_in_usd)>Number(seen.get(m).attributes.reserve_in_usd))seen.set(m,p)}
-        const pools=[...seen.values()].filter(p=>Number(p.attributes.reserve_in_usd)>=1000)
-          .sort((x,y)=>nilaiRadar(y.attributes).ramai-nilaiRadar(x.attributes).ramai).slice(0,3);
+        let pools=[];
+        for(let i=0;i<3&&!pools.length;i++){
+          try{const rr=await fetch(GT+'/search/pools?query='+encodeURIComponent(t.kata[0])+'&network=solana');
+            if(rr.ok){const jj=await rr.json();const seen=new Map();
+              for(const p of jj.data||[]){const m=baseMint(p);if(!seen.has(m)||Number(p.attributes.reserve_in_usd)>Number(seen.get(m).attributes.reserve_in_usd))seen.set(m,p)}
+              pools=[...seen.values()].filter(p=>Number(p.attributes.reserve_in_usd)>=1000);}
+          }catch(e){}
+          if(!pools.length)await new Promise(s=>setTimeout(s,1500*(i+1)));
+        }
+        if(!pools.length){
+          const rd=await fetch('https://api.dexscreener.com/latest/dex/search?q='+encodeURIComponent(t.kata[0]));
+          const jd=await rd.json();const seen=new Map();
+          for(const pr of (jd.pairs||[]).filter(x=>x.chainId==='solana')){const m=pr.baseToken.address;
+            if(!seen.has(m)||(pr.liquidity?.usd||0)>(seen.get(m).liquidity?.usd||0))seen.set(m,pr)}
+          pools=[...seen.values()].filter(pr=>(pr.liquidity?.usd||0)>=1000).map(dexKePool);
+        }
+        pools=pools.sort((x,y)=>nilaiRadar(y.attributes).ramai-nilaiRadar(x.attributes).ramai).slice(0,3);
         el.innerHTML=pools.length?pools.map(p=>row(p)).join(''):'<span class="sub">belum ada koin terkait berlikuiditas cukup</span>';
-      }catch(e){el.innerHTML='<span class="sub">koin terkait gagal diambil</span>'}
+      }catch(e){el.innerHTML='<span class="sub">koin terkait gagal diambil — pencet tombol muat ulang</span>'}
       await new Promise(s=>setTimeout(s,900));
     }
   }catch(e){box.innerHTML='<p class="sub">Tweet viral belum tersedia.</p>'}
