@@ -158,6 +158,13 @@ export function nilaiRadar(a) {
   if (h24 >= 0 && h24 <= 50 && m15 > 0) reasons.push("belum extended di 24j");
   if (h24 < 0 && (m.h6 ?? 0) > 0 && m15 > 0) reasons.push("pola pemulihan narasi");
   if ((m.buyerRatio ?? 0) >= 1.15) reasons.push(`pembeli unik dominan ${m.buyers}/${m.sellers}`);
+  // Dry-run v2 lesson: thin participation + weak fresh momentum was the
+  // pattern behind most early losses; broad participation (>=250 unique
+  // traders) separated winners far better than Skor Entry did.
+  if ((m.traders ?? 999) < 150 && m15 < 8 && m15 > 0) {
+    flags.push(`partisipasi tipis ${m.traders} trader + 15m lemah — rawan gagal lanjut`);
+  }
+  if ((m.traders ?? 0) >= 250) reasons.push("partisipasi lebar — sinyal lebih sehat");
   if ((m.buyerRatio ?? 1) < 0.8 && m.buyers != null) {
     flags.push(`pembeli unik kalah ${m.buyers}/${m.sellers}`);
   }

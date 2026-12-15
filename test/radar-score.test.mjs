@@ -60,3 +60,9 @@ test("churn with weak momentum is penalised", () => {
   assert.ok(churn.entry <= 40);
   assert.ok(churn.peringatan.some((s) => s.includes("churn")));
 });
+
+test('thin participation + weak momentum is flagged', () => {
+  const a = pool({ m15: 4.2, h1: 7.2, h24: 1.6, buyers: 52, sellers: 88 });
+  const n = nilaiRadar(a);
+  assert.ok(n.peringatan.some(s => s.includes('partisipasi tipis')));
+});
