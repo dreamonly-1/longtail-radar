@@ -8,14 +8,21 @@ const num = (v) => {
 };
 
 async function getJson(url, { headers = {}, timeoutMs = 15000 } = {}) {
-  const ctl = new AbortController();
-  const t = setTimeout(() => ctl.abort(), timeoutMs);
-  try {
-    const r = await fetch(url, { headers: { accept: "application/json", ...headers }, signal: ctl.signal });
-    const body = await r.json().catch(() => null);
-    if (!r.ok) throw new Error(`HTTP ${r.status}${body?.status?.error_message ? ": " + body.status.error_message : ""}`);
-    return body;
-  } finally { clearTimeout(t); }
+  let lastErr;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), timeoutMs);
+    try {
+      const r = await fetch(url, { headers: { accept: "application/json", ...headers }, signal: ctl.signal });
+      const body = await r.json().catch(() => null);
+      if (!r.ok) throw new Error(`HTTP ${r.status}${body?.status?.error_message ? ": " + body.status.error_message : ""}`);
+      return body;
+    } catch (e) {
+      lastErr = e;
+      if (attempt < 2) await new Promise((s) => setTimeout(s, 1500 * (attempt + 1)));
+    } finally { clearTimeout(t); }
+  }
+  throw lastErr;
 }
 
 async function solanaRpc(rpcUrls, method, params) {
@@ -95,6 +102,50 @@ export async function fetchTokenData(address, env = process.env) {
     }
     sources.push("CoinGecko/GeckoTerminal GET /networks/solana/tokens/{address}/pools");
   } catch (e) { unavailable.push(`CoinGecko/GeckoTerminal pools: ${e.message}`); }
+
+
+  // --- Cadangan DexScreener: kalau GeckoTerminal menolak (jatah gratis
+  // kecil), isi kolom pasar dari DexScreener biar memo tidak kosong.
+  // Sumber dicatat jujur di memo; CoinGecko tetap sumber utama.
+  if (d.priceUsd == null || d.poolCount == null) {
+    try {
+      const pairs = await getJson(`https://api.dexscreener.com/tokens/v1/solana/${address}`);
+      const list = (pairs ?? []).filter((x) => x.chainId === "solana")
+        .sort((x, y) => (y.volume?.h24 ?? 0) - (x.volume?.h24 ?? 0));
+      if (list.length) {
+        const top = list[0];
+        d.name = d.name ?? top.baseToken?.name;
+        d.symbol = d.symbol ?? top.baseToken?.symbol;
+        d.priceUsd = d.priceUsd ?? num(top.priceUsd);
+        d.marketCapUsd = d.marketCapUsd ?? num(top.marketCap);
+        d.fdvUsd = d.fdvUsd ?? num(top.fdv);
+        d.volume24hUsd = d.volume24hUsd ?? num(top.volume?.h24);
+        d.totalReserveUsd = d.totalReserveUsd ??
+          list.reduce((s, x) => s + (num(x.liquidity?.usd) ?? 0), 0);
+        d.poolCount = d.poolCount ?? list.length;
+        d.topPoolName = d.topPoolName ?? `${top.baseToken?.symbol} / ${top.quoteToken?.symbol}`;
+        d.topPoolAddress = d.topPoolAddress ?? top.pairAddress;
+        d.topPoolReserveUsd = d.topPoolReserveUsd ?? num(top.liquidity?.usd);
+        d.priceChange24hPct = d.priceChange24hPct ?? num(top.priceChange?.h24);
+        const tx = top.txns?.h24;
+        if (tx) {
+          d.txns24h = d.txns24h ?? (tx.buys ?? 0) + (tx.sells ?? 0);
+          d.buys24h = d.buys24h ?? tx.buys ?? null;
+          d.sells24h = d.sells24h ?? tx.sells ?? null;
+        }
+        const ages = list.map((x) => x.pairCreatedAt).filter(Number.isFinite);
+        if (ages.length && d.oldestPoolAgeDays == null)
+          d.oldestPoolAgeDays = (Date.now() - Math.min(...ages)) / 86400000;
+        d.topPools = d.topPools ?? list.slice(0, 5).map((x) => ({
+          name: `${x.baseToken?.symbol} / ${x.quoteToken?.symbol}`,
+          address: x.pairAddress, reserveUsd: num(x.liquidity?.usd),
+          volume24hUsd: num(x.volume?.h24),
+          createdAt: x.pairCreatedAt ? new Date(x.pairCreatedAt).toISOString() : null,
+        }));
+        sources.push("DexScreener GET /tokens/v1/solana/{address} (cadangan, GeckoTerminal tidak menjawab)");
+      }
+    } catch (e) { unavailable.push(`DexScreener cadangan: ${e.message}`); }
+  }
 
   // --- CoinGecko API proper ---
   // With a key (Analyst plan from the hackathon claim) the onchain endpoints
