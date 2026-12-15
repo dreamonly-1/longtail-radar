@@ -107,7 +107,7 @@ export async function fetchTokenData(address, env = process.env) {
   // --- Cadangan DexScreener: kalau GeckoTerminal menolak (jatah gratis
   // kecil), isi kolom pasar dari DexScreener biar memo tidak kosong.
   // Sumber dicatat jujur di memo; CoinGecko tetap sumber utama.
-  if (d.priceUsd == null || d.poolCount == null) {
+  if (d.priceUsd == null || d.poolCount == null || !d.totalReserveUsd) {
     try {
       const pairs = await getJson(`https://api.dexscreener.com/tokens/v1/solana/${address}`);
       const list = (pairs ?? []).filter((x) => x.chainId === "solana")
@@ -120,8 +120,8 @@ export async function fetchTokenData(address, env = process.env) {
         d.marketCapUsd = d.marketCapUsd ?? num(top.marketCap);
         d.fdvUsd = d.fdvUsd ?? num(top.fdv);
         d.volume24hUsd = d.volume24hUsd ?? num(top.volume?.h24);
-        d.totalReserveUsd = d.totalReserveUsd ??
-          list.reduce((s, x) => s + (num(x.liquidity?.usd) ?? 0), 0);
+        if (!d.totalReserveUsd)
+          d.totalReserveUsd = list.reduce((s, x) => s + (num(x.liquidity?.usd) ?? 0), 0);
         d.poolCount = d.poolCount ?? list.length;
         d.topPoolName = d.topPoolName ?? `${top.baseToken?.symbol} / ${top.quoteToken?.symbol}`;
         d.topPoolAddress = d.topPoolAddress ?? top.pairAddress;
@@ -213,6 +213,8 @@ export async function fetchTokenData(address, env = process.env) {
     }
     sources.push("Solana RPC getTokenLargestAccounts + getTokenSupply");
   } catch (e) { unavailable.push(`Solana RPC largest accounts: ${e.message}`); }
+
+  if (!d.totalReserveUsd && d.topPoolReserveUsd) d.totalReserveUsd = d.topPoolReserveUsd;
 
   // Prefer CoinGecko holder distribution when the key unlocked it.
   if (d.cgTop10SharePct != null) d.top10SharePct = d.cgTop10SharePct;
